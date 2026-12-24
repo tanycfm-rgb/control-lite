@@ -66,7 +66,7 @@ local ok, err = pcall(function()
 	local S = {
 		Title = "fix lag control Nhật Tân",
 		LogoId = "", LogoFile = "nhattan.jpg", LogoUrl = "",
-		On = true, DragonX = true, KeepDome = true, DomeTr = .72, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60, Smoke = false, OnlySmoke = false
+		On = true, DragonX = true, KeepDome = true, DomeTr = .72, Trim = true, Blocks = false, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60, Smoke = false, OnlySmoke = false
 	}
 	env.Setting = S
 
@@ -516,18 +516,11 @@ local ok, err = pcall(function()
 	end
 	C.isDom = function(o, lw, vx, gt, md, c0, spm, d1)
 		if hd[o] or H.nDH(o) or (S.DragonX and H.akw(o, lw, KW.dExp)) then return false end
-		if not d1 then d1 = H.dims(o, c0 == "MeshPart", spm) end
-		if H.akw(o, lw, KW.dom, 6) and (not o.CanCollide or vx or o.Transparency > 0) then return true end
-		-- Bao ve X dan (El Diablo): SkinnedCylinderCastByngThusin, BoltPart, MeshPart "4" (170x63x170) & carrier phang
 		if lw:find("skinnedcylinder", 1, true) or lw == "boltpart" or (lw == "4" and F.w ~= nil and o.Parent == F.w) then return false end
-		if gt and (H.inG() or H.cGtr(o, lw, o.Color) or d1 < md * .35) then return false end
-		if d1 < 2.2 and (gt or o.Transparency >= .92 or (o:FindFirstChildOfClass("Decal") ~= nil or o:FindFirstChildOfClass("Texture") ~= nil)) then
-			return false
-		end
-		if o.CanCollide then return false end
-		if vx and not gt and md >= 16 and (H.gm(o.Material) or o.Transparency >= .05) then return true end
-		if d1 < 2.2 then return false end
-		return (md >= 24 and (H.gm(o.Material) or H.hasTex(o, c0, spm))) or (md >= 32 and o.Transparency >= .12) or (md >= 50)
+		if H.akw(o, lw, KW.dom, 6) and (not o.CanCollide or vx or o.Transparency > 0) then return true end
+		if not d1 then d1 = H.dims(o, c0 == "MeshPart", spm) end
+		-- Chi bat vom sieu lon kieu Control Z (>= 180 stud, dang cau), khong bao gio xoa nham Kitsune/sung/kiem/trai
+		return (not o.CanCollide) and (not gt) and md >= 180 and d1 >= 100 and H.gm(o.Material)
 	end
 	C.lockD = function(p, forceHide)
 		if atn[p] or not st.a or not p.Parent then return end
@@ -736,7 +729,7 @@ local ok, err = pcall(function()
 		end
 		if FM[c0] then
 			local lw = o.Name:lower()
-			if lw:find("hex", 1, true) or lw:find("bubble", 1, true) or lw:find("shock", 1, true) or lw:find("expand", 1, true) or H.akw(o, lw, KW.dom, 5) then
+			if H.akw(o, lw, KW.dom, 5) or lw:find("hexbubble", 1, true) or lw:find("hex bubble", 1, true) then
 				H.killFX(o)
 			else
 				H.softFX(o)
@@ -745,13 +738,13 @@ local ok, err = pcall(function()
 		end
 		if c0 == "Highlight" then
 			if isN and not late and not o.Adornee and o.Parent == W2.CurrentCamera then return true end
-			if not H.isHaki(o) and (inW or H.inVx(o) or H.akw(o, o.Name:lower(), KW.dom, 4)) then o.Enabled = false end
+			if not H.isHaki(o) and (H.akw(o, o.Name:lower(), KW.dom, 4)) then o.Enabled = false end
 			return false
 		end
 		if c0 == "Trail" then
 			if o ~= pa.tr then
 				local lw = o.Name:lower()
-				if H.akw(o, lw, KW.dom, 5) or lw:find("ring", 1, true) or lw:find("shock", 1, true) or lw:find("wave", 1, true) or lw:find("bubble", 1, true) or lw:find("hex", 1, true) or lw:find("expand", 1, true) or lw:find("open", 1, true) then
+				if H.akw(o, lw, KW.dom, 5) then
 					o.Enabled = false
 				else
 					pcall(function() o.LightEmission = 0 o.LightInfluence = 0 end)
@@ -762,34 +755,26 @@ local ok, err = pcall(function()
 		if c0 == "Beam" then
 			local lw = o.Name:lower()
 			if (S.DragonX and (H.akw(o, lw, KW.dExp) or (H.inD() and H.akw(o, lw, { "dragon" }))))
-				or H.akw(o, lw, KW.dom, 5)
-				or lw:find("hex", 1, true) or lw:find("lightning", 1, true) or lw:find("arc", 1, true) or lw:find("bolt", 1, true)
-				or lw:find("ring", 1, true) or lw:find("shock", 1, true) or lw:find("wave", 1, true) or lw:find("bubble", 1, true) or lw:find("expand", 1, true) or lw:find("open", 1, true) or lw:find("streak", 1, true) then
+				or H.akw(o, lw, KW.dom, 5) then
 				o.Enabled = false
 				return false
 			end
 			local a, b = o.Attachment0, o.Attachment1
 			if a and b and a.Parent and b.Parent then
 				local okD, ln = pcall(function() return (a.WorldPosition - b.WorldPosition).Magnitude end)
-				if okD and ln > 75 then o.Enabled = false return false end
+				if okD and ln > 160 then o.Enabled = false return false end
 			end
 			o.LightEmission, o.LightInfluence, o.Segments = 0, 0, 2
-			pcall(function() if o.Brightness > 1 then o.Brightness = 1 end end)
-			if o.Width0 > 1.2 then o.Width0 = 1.2 end
-			if o.Width1 > 1.2 then o.Width1 = 1.2 end
+			pcall(function() if o.Brightness > 1.2 then o.Brightness = 1.2 end end)
+			if o.Width0 > 2.2 then o.Width0 = 2.2 end
+			if o.Width1 > 2.2 then o.Width1 = 2.2 end
 			return not late
 		end
 		if DM[c0] then
 			local p = o.Parent
 			if p and PM[p.ClassName] and not H.prot(p) and not H.nDH(p) then
-				local lw, pl = o.Name:lower(), p.Name:lower()
-				if H.akw(o, lw, KW.dom, 4) then
+				if H.akw(o, o.Name:lower(), KW.dom, 4) then
 					o.Transparency = 1
-				else
-					local d1, _, md = H.dims(p, p.ClassName == "MeshPart", nil)
-					if d1 >= 2.2 and md >= 28 and not H.gtr(p, pl, p.ClassName) and not H.akw(p, pl, KW.dExp) then
-						o.Transparency = 1
-					end
 				end
 			end
 			return false
@@ -1094,7 +1079,7 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v4.2)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(1, "Bat tong Fix Lag (v4.3)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
 		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
 		tog(3, "An het hieu ung chieu", S.OnlySmoke, function(v) S.OnlySmoke = v if S.On then C.fScan() end end)
 		tog(4, "Khoi thay the hieu ung", S.Smoke, function(v) S.Smoke = v if not v and smF then pcall(function() smF:Destroy() end) smF = nil end end)
@@ -1255,7 +1240,7 @@ local ok, err = pcall(function()
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v4.2 (Ro sung kiem trai + 1 vong Z)")
+	note(S.Title, "OK! v4.3 (Full chieu + 1 vong xanh Z)")
 end)
 if not ok then
 	pcall(function()
