@@ -91,11 +91,12 @@ local ok, err = pcall(function()
 		PHYS = sO("Weld WeldConstraint Motor6D ManualWeld BodyGyro BodyVelocity BodyPosition BodyAngularVelocity LinearVelocity AngularVelocity AlignPosition AlignOrientation VectorForce LineForce Torque RigidConstraint Attachment")
 		BODY = sO("Head Torso HumanoidRootPart UpperTorso LowerTorso LeftUpperArm LeftLowerArm LeftHand RightUpperArm RightLowerArm RightHand LeftUpperLeg LeftLowerLeg LeftFoot RightUpperLeg RightLowerLeg RightFoot")
 		for _, k in ipairs({ "Left Arm", "Right Arm", "Left Leg", "Right Leg" }) do BODY[k] = true end
-		local ds = sL("domain hexgrid hexagon kroom controlroom operatingroom controlzone controlfield controlsphere controldome controlz control_z controlarea roomwall domainwall domewall roomfx roomvfx roomdome roomsphere digitalworld totalcontrol")
+		local ds = sL("domain hexgrid hexagon hexbubble mainsphere spheremodel kroom controlroom operatingroom controlzone controlfield controlsphere controldome controlz control_z controlarea roomwall domainwall domewall roomfx roomvfx roomdome roomsphere digitalworld totalcontrol")
+		ds[#ds + 1] = "hex bubble"
 		local dm0 = sL("room dome barrier boundary forcefield")
 		for i = 1, #ds do dm0[#dm0 + 1] = ds[i] end
 		KW = {
-			vfx = sL("fx effect vfx slash debris skill cube block slice cut chunk rubble shard crater domain dome room dragon talon ember hex hexagon grid barrier forcefield soul shaker diablo guitar"),
+			vfx = sL("fx effect vfx slash debris skill cube block slice cut chunk rubble shard crater domain dome room dragon talon ember hex hexagon hexbubble mainsphere spheremodel grid barrier forcefield soul shaker diablo guitar"),
 			domS = ds,
 			dom = dm0,
 			mSafe = sL("leaf leaves foliage tree bush grass vine flower plant cloud water ocean river lake waterfall portal teleport door window glasspane lamp lantern torch flag sail stair floor ground island mountain cliff lava magma"),
@@ -544,9 +545,9 @@ local ok, err = pcall(function()
 		}
 	end
 	C.doDom = function(p, isN)
-		if p.Transparency >= .96 then C.wipeD(p) return end
 		if dm[p] == nil then dm[p] = p.Transparency end
 		if not S.KeepDome then C.wipeP(p, isN, true) C.lockD(p) return end
+		if p.Transparency >= .96 then C.wipeD(p) C.lockD(p) return end
 		st.cl = st.cl + 1
 		wt[p] = nil
 		p.Material, p.CastShadow = Enum.Material.SmoothPlastic, false
@@ -990,7 +991,7 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v3.5)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(1, "Bat tong Fix Lag (v3.6)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
 		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
 		tog(3, "Giu vong mo Domain Z (0.94)", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
 		tog(4, "Cat VFX & bao ve Guitar", S.Trim, function(v) S.Trim = v if v then C.fScan() end end)
@@ -1149,7 +1150,7 @@ local ok, err = pcall(function()
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v3.5 (Fix X dan & Control)")
+	note(S.Title, "OK! v3.6 (An Hex Bubble & MainSphere)")
 end)
 if not ok then
 	pcall(function()
