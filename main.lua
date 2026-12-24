@@ -66,7 +66,7 @@ local ok, err = pcall(function()
 	local S = {
 		Title = "fix lag control Nhật Tân",
 		LogoId = "", LogoFile = "nhattan.jpg", LogoUrl = "",
-		On = true, DragonX = true, KeepDome = false, DomeTr = .94, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60
+		On = true, DragonX = true, KeepDome = true, DomeTr = .88, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60
 	}
 	env.Setting = S
 
@@ -529,16 +529,16 @@ local ok, err = pcall(function()
 		if d1 < 2.2 then return false end
 		return (md >= 24 and (H.gm(o.Material) or H.hasTex(o, c0, spm))) or (md >= 32 and o.Transparency >= .12) or (md >= 50)
 	end
-	C.lockD = function(p)
+	C.lockD = function(p, forceHide)
 		if atn[p] or not st.a or not p.Parent then return end
 		local function cl()
 			if not st.a or not S.On then return end
-			local tg = S.KeepDome and S.DomeTr or 1
+			local tg = (not forceHide and S.KeepDome) and S.DomeTr or 1
 			if p.Transparency < tg then p.Transparency = tg end
 		end
 		local function clL()
 			if not st.a or not S.On then return end
-			local tg = S.KeepDome and S.DomeTr or 1
+			local tg = (not forceHide and S.KeepDome) and S.DomeTr or 1
 			pcall(function() if p.LocalTransparencyModifier < tg then p.LocalTransparencyModifier = tg end end)
 		end
 		atn[p] = {
@@ -548,17 +548,22 @@ local ok, err = pcall(function()
 		}
 	end
 	C.doDom = function(p, isN)
+		local lw = p.Name:lower()
+		local isRing = (lw == "mainsphere1")
 		if dm[p] == nil then dm[p] = p.Transparency end
-		if not S.KeepDome then C.wipeP(p, isN, true) C.lockD(p) return end
-		if p.Transparency >= .96 then C.wipeD(p) C.lockD(p) return end
+		-- Chi giu lai 1 vong xanh (MainSphere1), an sach Hex Bubble / MainSphere2-4 / hieu ung mo vong
+		if not S.KeepDome or not isRing then
+			C.wipeP(p, isN, true)
+			C.lockD(p, true)
+			return
+		end
 		st.cl = st.cl + 1
 		wt[p] = nil
 		p.Material, p.CastShadow = Enum.Material.SmoothPlastic, false
-		local tr = math.max(p.Transparency, dm[p] or 0, S.DomeTr)
-		p.Transparency = tr
-		pcall(function() if p.LocalTransparencyModifier < S.DomeTr then p.LocalTransparencyModifier = S.DomeTr end end)
+		p.Transparency = S.DomeTr
+		pcall(function() p.LocalTransparencyModifier = 0 end)
 		C.wipeD(p)
-		C.lockD(p)
+		C.lockD(p, false)
 	end
 	C.appE = function()
 		pcall(function()
@@ -733,7 +738,7 @@ local ok, err = pcall(function()
 					spm.VertexColor = Vector3.new(math.min(vc.X, 1), math.min(vc.Y, 1), math.min(vc.Z, 1))
 				end
 			end
-			local tg = gt and (md >= 12 and .55 or .25) or (md >= 12 and .50 or .15)
+			local tg = gt and (md >= 12 and .45 or .25) or (md >= 12 and .40 or .15)
 			if o.Transparency < tg then o.Transparency = tg end
 			if vx then wt[o] = true end
 			return false
@@ -1006,9 +1011,9 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v3.8)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(1, "Bat tong Fix Lag (v3.9 Mist)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
 		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
-		tog(3, "Giu vong mo Domain Z (0.94)", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
+		tog(3, "Giu 1 vong xanh Control Z", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
 		tog(4, "Cat VFX & bao ve Guitar", S.Trim, function(v) S.Trim = v if v then C.fScan() end end)
 		tog(5, "Duong di chuyen V Control", S.VPath, function(v) S.VPath = v if not v and pa.tr then pa.tr.Enabled = false end end)
 		tog(6, "Xoa rac _WorldOrigin (an toan)", S.DestroyVFX, function(v) S.DestroyVFX = v end)
@@ -1155,7 +1160,7 @@ local ok, err = pcall(function()
 							C.doDom(p, false)
 							wt[p] = nil
 						elseif S.Trim and gt and p.Transparency < .95 then
-							local tg = md >= 12 and .55 or .25
+							local tg = md >= 12 and .45 or .25
 							if p.Transparency < tg then p.Transparency = tg end
 						end
 					end
@@ -1167,7 +1172,7 @@ local ok, err = pcall(function()
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v3.8 (Xoa vet trang & mo vong Z)")
+	note(S.Title, "OK! v3.9 Mist (Giu 1 vong xanh Z)")
 end)
 if not ok then
 	pcall(function()
