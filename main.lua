@@ -66,7 +66,7 @@ local ok, err = pcall(function()
 	local S = {
 		Title = "fix lag control Nhật Tân",
 		LogoId = "", LogoFile = "nhattan.jpg", LogoUrl = "",
-		On = true, DragonX = true, KeepDome = false, DomeTr = .92, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60, Smoke = true, OnlySmoke = true
+		On = true, DragonX = true, KeepDome = true, DomeTr = .72, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60, Smoke = true, OnlySmoke = true
 	}
 	env.Setting = S
 
@@ -712,6 +712,17 @@ local ok, err = pcall(function()
 			end
 			if PM[c0] and not H.prot(o) then
 				local lw, vx = o.Name:lower(), inW or H.inVx(o)
+				if lw == "mainsphere1" and S.KeepDome then
+					st.cl = st.cl + 1
+					wt[o] = nil
+					o.Material, o.CastShadow, o.Reflectance = Enum.Material.SmoothPlastic, false, 0
+					o.Color = C3(0, 75, 220)
+					o.Transparency = S.DomeTr
+					pcall(function() o.LocalTransparencyModifier = 0 end)
+					C.wipeD(o)
+					C.lockD(o, false)
+					return false
+				end
 				local isD = H.akw(o, lw, KW.dom, 6) or lw == "mainsphere1" or lw == "mainsphere2" or lw == "mainsphere3" or lw == "mainsphere4" or lw:find("hex", 1, true)
 				if isD or vx or not o.CanCollide then
 					if isN and not isD and o.Transparency < .95 then C.puff(o.Position) end
@@ -1082,7 +1093,7 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v4.0 Smoke)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(1, "Bat tong Fix Lag (v4.1)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
 		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
 		tog(3, "An het hieu ung chieu", S.OnlySmoke, function(v) S.OnlySmoke = v if S.On then C.fScan() end end)
 		tog(4, "Khoi thay the hieu ung", S.Smoke, function(v) S.Smoke = v if not v and smF then pcall(function() smF:Destroy() end) smF = nil end end)
@@ -1243,7 +1254,7 @@ local ok, err = pcall(function()
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v4.0 Smoke (Chi de lai tia di chuyen)")
+	note(S.Title, "OK! v4.1 (1 vong xanh dam + khoi)")
 end)
 if not ok then
 	pcall(function()
