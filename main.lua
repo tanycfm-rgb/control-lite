@@ -185,16 +185,27 @@ local ok, err = pcall(function()
 		return o:FindFirstChildOfClass("Texture") ~= nil or o:FindFirstChildOfClass("Decal") ~= nil or o:FindFirstChildOfClass("SurfaceAppearance") ~= nil
 	end
 	H.inMap = function(o)
-		if F.w and o:IsDescendantOf(F.w) then return false end
-		return F.m ~= nil and o:IsDescendantOf(F.m)
+		return F.m ~= nil and o:IsDescendantOf(F.m) and not (F.w and o:IsDescendantOf(F.w))
+	end
+	H.mDomFast = function(o, lw, isN)
+		local p = o.Parent
+		if not p or p == F.m then return false end
+		local hit = H.kw(lw, KW.domS) or (p ~= W2 and H.kw(p.Name:lower(), KW.domS))
+		if not hit then
+			if not isN then return false end
+			if not H.kw(lw, KW.dom) and not H.kw(p.Name:lower(), KW.dom) then return false end
+		end
+		local gp = p.Parent
+		if gp and gp ~= F.m and gp ~= W2 and H.kw(gp.Name:lower(), KW.mSafe) then return false end
+		if H.kw(lw, KW.mSafe) or H.kw(p.Name:lower(), KW.mSafe) then return false end
+		return true
 	end
 	H.mDomP = function(p, lw)
 		if p.CanCollide then return false end
+		if not H.mDomFast(p, lw, false) then return false end
 		local m = p:FindFirstAncestorOfClass("Model")
 		if m and m:FindFirstChildOfClass("Humanoid") then return false end
-		if H.akw(p, lw, KW.mSafe, 6) then return false end
-		if H.akw(p, lw, KW.domS, 6) then return true end
-		if not H.akw(p, lw, KW.dom, 6) then return false end
+		if H.akw(p, lw, KW.domS, 4) then return true end
 		local md = H.md(p)
 		return md >= 32 and md <= 550 and (H.gm(p.Material) or p.Transparency >= .12 or H.hasTex(p, p.ClassName, nil))
 	end
@@ -203,22 +214,23 @@ local ok, err = pcall(function()
 		if PM[c0] then
 			if o.CanCollide then return false end
 			local lw = o.Name:lower()
-			if H.mDomP(o, lw) then return true end
-			if isN and not H.akw(o, lw, KW.mSafe, 6) and H.akw(o, lw, KW.dom, 6) then wt[o] = true end
-			return false
+			return H.mDomP(o, lw)
 		end
 		local lw = o.Name:lower()
 		if c0 == "Model" or c0 == "Folder" then
-			return o:FindFirstChildOfClass("Humanoid") == nil and not H.akw(o, lw, KW.mSafe, 6) and H.akw(o, lw, KW.dom, 6)
+			return H.mDomFast(o, lw, isN) and o:FindFirstChildOfClass("Humanoid") == nil
 		end
 		local p = o.Parent
 		if p and PM[p.ClassName] then return not p.CanCollide and H.mDomP(p, p.Name:lower()) end
-		return H.akw(o, lw, KW.domS, 6)
+		return H.mDomFast(o, lw, false)
 	end
 	H.isEnv = function(o, isN)
 		if F.w and o:IsDescendantOf(F.w) then return false end
 		if (F.b and o:IsDescendantOf(F.b)) or (F.c and o:IsDescendantOf(F.c)) then return true end
-		if F.m and o:IsDescendantOf(F.m) then return not H.mDom(o, isN) end
+		if F.m and o:IsDescendantOf(F.m) then
+			if not isN then return true end
+			return not H.mDom(o, true)
+		end
 		return false
 	end
 	H.inVx = function(o)
@@ -553,37 +565,35 @@ local ok, err = pcall(function()
 	C.proc = function(o, isN, late)
 		if not st.a or not S.On or not o or not o.Parent or o == pa.tr then return false end
 		local c0 = o.ClassName
-		if isN and (c0 == "Model" or c0 == "Folder") and not ms[o] and o:FindFirstChildOfClass("Humanoid") == nil and H.akw(o, o.Name:lower(), KW.dom, 6) then
-			ms[o] = true
-			task.defer(function()
-				if not st.a or not S.On or not o.Parent then return end
-				for _, x in ipairs(o:GetDescendants()) do
-					if not st.a then return end
-					pcall(C.proc, x, true, true)
-				end
-			end)
+		if c0 == "Model" or c0 == "Folder" then
+			if isN and not ms[o] and H.kw(o.Name:lower(), KW.domS) and o:FindFirstChildOfClass("Humanoid") == nil then
+				ms[o] = true
+				task.defer(function()
+					if not st.a or not S.On or not o.Parent then return end
+					local ls = o:GetDescendants()
+					for i = 1, #ls do
+						if not st.a then return end
+						pcall(C.proc, ls[i], true, true)
+						if i % 60 == 0 then task.wait() end
+					end
+				end)
+			end
 			return false
 		end
 		if SKIP[c0] then return false end
 		if PFX[c0] or c0 == "Atmosphere" then C.lockL(o, c0) return false end
-		local inM = H.inMap(o)
-		if H.isEnv(o, isN) then return false end
-		if inM then
-			if c0 == "SpecialMesh" or c0 == "SurfaceAppearance" then
-				local p = o.Parent
-				if p and PM[p.ClassName] then C.proc(p, isN, true) end
-			elseif FM[c0] then
-				H.killFX(o)
-			elseif c0 == "Highlight" then
-				if not H.isHaki(o) then o.Enabled = false end
-			elseif c0 == "Beam" or c0 == "Trail" or GM[c0] then
-				o.Enabled = false
-			elseif DM[c0] then
-				o.Transparency = 1
-			elseif PM[c0] and not o.CanCollide and not hd[o] and not H.prot(o) then
-				C.doDom(o, isN)
+		local inW = F.w and o:IsDescendantOf(F.w)
+		if not inW then
+			if (F.b and o:IsDescendantOf(F.b)) or (F.c and o:IsDescendantOf(F.c)) then return false end
+			if F.m and o:IsDescendantOf(F.m) then
+				if not isN or not H.mDom(o, true) then return false end
+				if FM[c0] then H.killFX(o)
+				elseif c0 == "Highlight" then if not H.isHaki(o) then o.Enabled = false end
+				elseif c0 == "Beam" or c0 == "Trail" or GM[c0] then o.Enabled = false
+				elseif DM[c0] then o.Transparency = 1
+				elseif PM[c0] and not o.CanCollide and not hd[o] then C.doDom(o, isN) end
+				return false
 			end
-			return false
 		end
 		if c0 == "SpecialMesh" or c0 == "SurfaceAppearance" then
 			local p = o.Parent
@@ -593,7 +603,7 @@ local ok, err = pcall(function()
 		if FM[c0] then H.killFX(o) return false end
 		if c0 == "Highlight" then
 			if isN and not late and not o.Adornee and o.Parent == W2.CurrentCamera then return true end
-			if not H.isHaki(o) and (H.inVx(o) or H.akw(o, o.Name:lower(), KW.dom, 6)) then o.Enabled = false end
+			if not H.isHaki(o) and (inW or H.inVx(o) or H.akw(o, o.Name:lower(), KW.dom, 4)) then o.Enabled = false end
 			return false
 		end
 		if c0 == "Trail" then
@@ -621,9 +631,9 @@ local ok, err = pcall(function()
 			local p = o.Parent
 			if p and PM[p.ClassName] and not H.prot(p) and not H.nDH(p) then
 				local lw, pl = o.Name:lower(), p.Name:lower()
-				if H.akw(o, lw, KW.dom, 6) or (H.md(p) >= 28 and not H.gtr(p, pl, p.ClassName) and not H.akw(p, pl, KW.dExp)) then
+				if H.akw(o, lw, KW.dom, 4) or (H.md(p) >= 28 and not H.gtr(p, pl, p.ClassName) and not H.akw(p, pl, KW.dExp)) then
 					o.Transparency = 1
-				elseif S.Trim and (H.inVx(o) or not p.CanCollide) and not H.akw(p, pl, KW.dExp) then
+				elseif S.Trim and (inW or H.inVx(o) or not p.CanCollide) and not H.akw(p, pl, KW.dExp) then
 					o.Transparency = 1
 				end
 			end
@@ -631,11 +641,11 @@ local ok, err = pcall(function()
 		end
 		if GM[c0] then
 			local p = o.Parent
-			if p and PM[p.ClassName] and not H.prot(p) and (H.akw(o, o.Name:lower(), KW.dom, 6) or H.inVx(o)) then o.Enabled = false end
+			if p and PM[p.ClassName] and not H.prot(p) and (inW or H.akw(o, o.Name:lower(), KW.dom, 4) or H.inVx(o)) then o.Enabled = false end
 			return false
 		end
 		if not PM[c0] or hd[o] or H.prot(o) then return false end
-		local lw, vx = o.Name:lower(), H.inVx(o)
+		local lw, vx = o.Name:lower(), inW or H.inVx(o)
 		local gt = H.gtr(o, lw, c0)
 		local spm = c0 ~= "MeshPart" and (o:FindFirstChildOfClass("SpecialMesh") or false) or false
 		local dk = C.clsDrg(o, lw, c0, vx, gt, spm, late)
@@ -658,10 +668,10 @@ local ok, err = pcall(function()
 			end
 			local tg = gt and (md >= 12 and .76 or .45) or (md >= 12 and .72 or .35)
 			if o.Transparency < .95 and o.Transparency < tg then o.Transparency = tg end
-			wt[o] = true
+			if vx then wt[o] = true end
 			return false
 		end
-		if not o.CanCollide and (vx or H.gm(o.Material) or c0 == "MeshPart" or spm ~= false) then
+		if not o.CanCollide and (vx or H.gm(o.Material)) then
 			wt[o] = true
 			return not late
 		end
@@ -676,7 +686,7 @@ local ok, err = pcall(function()
 			C.appE()
 			local q, k = {}, 0
 			for _, ch in ipairs(W2:GetChildren()) do
-				if ch ~= F.b and ch ~= F.c and ch ~= F.cr and ch ~= F.e and ch ~= F.n and ch ~= F.s and ch.ClassName ~= "Terrain" then
+				if ch ~= F.m and ch ~= F.b and ch ~= F.c and ch ~= F.cr and ch ~= F.e and ch ~= F.n and ch ~= F.s and ch.ClassName ~= "Terrain" then
 					q[#q + 1] = ch
 				end
 			end
@@ -685,16 +695,17 @@ local ok, err = pcall(function()
 			if H.camDet(cm) then q[#q + 1] = cm end
 			for _, rt in ipairs(q) do
 				if not st.a or id ~= st.sid then return end
-				local step = (rt == F.m) and 450 or 90
-				if rt ~= L and rt ~= cm and rt ~= F.m then pcall(C.proc, rt, false, true) end
+				if rt ~= L and rt ~= cm then pcall(C.proc, rt, false, true) end
 				local ls = rt:GetDescendants()
 				for i = 1, #ls do
 					if not st.a or id ~= st.sid then return end
 					local x = ls[i]
 					ls[i] = nil
-					pcall(C.proc, x, false, true)
-					k = k + 1
-					if k >= step then k = 0 task.wait() end
+					if not SKIP[x.ClassName] then
+						pcall(C.proc, x, false, true)
+						k = k + 1
+						if k >= 50 then k = 0 task.wait() end
+					end
 				end
 			end
 		end)
@@ -928,7 +939,7 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v3.1)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(1, "Bat tong Fix Lag (v3.2 Lite)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
 		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
 		tog(3, "Giu vong mo Domain Z (0.84)", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
 		tog(4, "Cat VFX & bao ve Guitar", S.Trim, function(v) S.Trim = v if v then C.fScan() end end)
@@ -1025,7 +1036,7 @@ local ok, err = pcall(function()
 	task.spawn(function()
 		local Stats = G:GetService("Stats")
 		while st.a do
-			task.wait(.6)
+			task.wait(.8)
 			local nw = os.clock()
 			local fps = math.clamp(math.floor(1 / math.max(nw - lt, .016) + .5), 1, 240)
 			lt = nw
@@ -1035,6 +1046,7 @@ local ok, err = pcall(function()
 				statL.Text = "RAM: " .. (okM and (mb .. " MB") or "--") .. " | FPS: " .. fps .. " | Dau X: " .. st.hd .. " | Xu ly: " .. st.cl
 			end
 			if st.a and S.On then
+				local done = 0
 				for p in pairs(wt) do
 					if not p.Parent or hd[p] or H.prot(p) then
 						wt[p] = nil
@@ -1050,13 +1062,15 @@ local ok, err = pcall(function()
 							if p.Transparency < tg then p.Transparency = tg end
 						end
 					end
+					done = done + 1
+					if done >= 40 then break end
 				end
 			end
 		end
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v3.1 (Fix V Control)")
+	note(S.Title, "OK! v3.2 Ultra-Lite")
 end)
 if not ok then
 	pcall(function()
