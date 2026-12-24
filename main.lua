@@ -66,7 +66,7 @@ local ok, err = pcall(function()
 	local S = {
 		Title = "fix lag control Nhật Tân",
 		LogoId = "", LogoFile = "nhattan.jpg", LogoUrl = "",
-		On = true, DragonX = true, KeepDome = true, DomeTr = .90, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60
+		On = true, DragonX = true, KeepDome = false, DomeTr = .94, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60
 	}
 	env.Setting = S
 
@@ -515,16 +515,15 @@ local ok, err = pcall(function()
 	end
 	C.isDom = function(o, lw, vx, gt, md, c0, spm, d1)
 		if hd[o] or H.nDH(o) or (S.DragonX and H.akw(o, lw, KW.dExp)) then return false end
+		if not d1 then d1 = H.dims(o, c0 == "MeshPart", spm) end
 		if H.akw(o, lw, KW.dom, 6) and (not o.CanCollide or vx or o.Transparency > 0) then return true end
-		if gt and md < 55 then
-			if H.cGtr(o, lw, o.Color) then return false end
-			if not d1 then d1 = H.dims(o, c0 == "MeshPart", spm) end
-			if d1 < md * .35 or (o.Material ~= Enum.Material.Glass and o.Material ~= Enum.Material.ForceField and not H.hasTex(o, c0, spm)) then
-				return false
-			end
+		-- Bao ve carrier phang (vd: vong song dat X dan El Diablo) khoi bi bien thanh o vuong den
+		if d1 < 2.2 and (gt or o.Transparency >= .92 or (o:FindFirstChildOfClass("Decal") ~= nil or o:FindFirstChildOfClass("Texture") ~= nil)) then
+			return false
 		end
-		if o.CanCollide and not vx then return false end
-		return (md >= 24 and (H.gm(o.Material) or (not o.CanCollide and H.hasTex(o, c0, spm)))) or (md >= 32 and o.Transparency >= .12) or (md >= 50 and not o.CanCollide)
+		if gt and md < 85 and (H.cGtr(o, lw, o.Color) or d1 < md * .35) then return false end
+		if o.CanCollide or d1 < 2.2 then return false end
+		return (md >= 24 and (H.gm(o.Material) or H.hasTex(o, c0, spm))) or (md >= 32 and o.Transparency >= .12) or (md >= 50)
 	end
 	C.lockD = function(p)
 		if atn[p] or not st.a or not p.Parent then return end
@@ -545,14 +544,15 @@ local ok, err = pcall(function()
 		}
 	end
 	C.doDom = function(p, isN)
-		if dm[p] == nil and p.Transparency < .98 then dm[p] = p.Transparency end
+		if p.Transparency >= .96 then C.wipeD(p) return end
+		if dm[p] == nil then dm[p] = p.Transparency end
 		if not S.KeepDome then C.wipeP(p, isN, true) C.lockD(p) return end
 		st.cl = st.cl + 1
 		wt[p] = nil
 		p.Material, p.CastShadow = Enum.Material.SmoothPlastic, false
-		local tr = dm[p] and math.max(dm[p], S.DomeTr) or math.max(p.Transparency, S.DomeTr)
+		local tr = math.max(p.Transparency, dm[p] or 0, S.DomeTr)
 		p.Transparency = tr
-		pcall(function() if tr < .98 or p.LocalTransparencyModifier < S.DomeTr then p.LocalTransparencyModifier = math.min(tr, S.DomeTr) end end)
+		pcall(function() if p.LocalTransparencyModifier < S.DomeTr then p.LocalTransparencyModifier = S.DomeTr end end)
 		C.wipeD(p)
 		C.lockD(p)
 	end
@@ -680,8 +680,13 @@ local ok, err = pcall(function()
 			local p = o.Parent
 			if p and PM[p.ClassName] and not H.prot(p) and not H.nDH(p) then
 				local lw, pl = o.Name:lower(), p.Name:lower()
-				if H.akw(o, lw, KW.dom, 4) or (H.md(p) >= 28 and not H.gtr(p, pl, p.ClassName) and not H.akw(p, pl, KW.dExp)) then
+				if H.akw(o, lw, KW.dom, 4) then
 					o.Transparency = 1
+				else
+					local d1, _, md = H.dims(p, p.ClassName == "MeshPart", nil)
+					if d1 >= 2.2 and md >= 28 and not H.gtr(p, pl, p.ClassName) and not H.akw(p, pl, KW.dExp) then
+						o.Transparency = 1
+					end
 				end
 			end
 			return false
@@ -702,6 +707,7 @@ local ok, err = pcall(function()
 		local d1, _, md = H.dims(o, c0 == "MeshPart", spm)
 		if C.isDom(o, lw, vx, gt, md, c0, spm, d1) then C.doDom(o, isN) return false end
 		if S.Blocks and not gt and H.akw(o, lw, KW.blk) then C.wipeP(o, isN, true) return false end
+		if o.Transparency >= .95 then return false end
 		if S.Trim and ((gt and (vx or not o.CanCollide or H.gm(o.Material))) or (not o.CanCollide and (H.gm(o.Material) or vx or spm ~= false)) or (late and vx)) then
 			st.cl = st.cl + 1
 			o.Material, o.CastShadow, o.Reflectance = Enum.Material.SmoothPlastic, false, 0
@@ -712,7 +718,7 @@ local ok, err = pcall(function()
 				end
 			end
 			local tg = gt and (md >= 12 and .55 or .25) or (md >= 12 and .50 or .15)
-			if o.Transparency < .95 and o.Transparency < tg then o.Transparency = tg end
+			if o.Transparency < tg then o.Transparency = tg end
 			if vx then wt[o] = true end
 			return false
 		end
@@ -984,9 +990,9 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v3.4 v31)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(1, "Bat tong Fix Lag (v3.5)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
 		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
-		tog(3, "Giu vong mo Domain Z (0.90)", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
+		tog(3, "Giu vong mo Domain Z (0.94)", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
 		tog(4, "Cat VFX & bao ve Guitar", S.Trim, function(v) S.Trim = v if v then C.fScan() end end)
 		tog(5, "Duong di chuyen V Control", S.VPath, function(v) S.VPath = v if not v and pa.tr then pa.tr.Enabled = false end end)
 		tog(6, "Xoa rac _WorldOrigin (an toan)", S.DestroyVFX, function(v) S.DestroyVFX = v end)
@@ -1143,7 +1149,7 @@ local ok, err = pcall(function()
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v3.4 (Fix Control Z v31)")
+	note(S.Title, "OK! v3.5 (Fix X dan & Control)")
 end)
 if not ok then
 	pcall(function()
