@@ -66,11 +66,11 @@ local ok, err = pcall(function()
 	local S = {
 		Title = "fix lag control Nhật Tân",
 		LogoId = "", LogoFile = "nhattan.jpg", LogoUrl = "",
-		On = true, DragonX = true, KeepDome = true, DomeTr = .88, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60
+		On = true, DragonX = true, KeepDome = false, DomeTr = .92, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60, Smoke = true, OnlySmoke = true
 	}
 	env.Setting = S
 
-	local st = { a = true, sid = 0, bsq = 0, lf = 0, hd = 0, cl = 0, gT = 0, dT = 0, ct = false, gt = false, dr = false, dp = false, sc = false }
+	local st = { a = true, sid = 0, bsq = 0, lf = 0, hd = 0, cl = 0, gT = 0, dT = 0, ct = false, gt = false, dr = false, dp = false, sc = false, smT = 0 }
 	local cn, ccn, cmn, atn, dq = {}, {}, {}, {}, {}
 	local hd = setmetatable({}, { __mode = "k" })
 	local wt = setmetatable({}, { __mode = "k" })
@@ -614,8 +614,41 @@ local ok, err = pcall(function()
 		end
 	end
 
+	local smF = W2:FindFirstChild("_CLSmoke")
+	if smF then pcall(function() smF:Destroy() end) smF = nil end
+	local smCS, smTS, smSS, smLR = ColorSequence.new(C3(215, 220, 228)), NS({ NSK(0, .52), NSK(1, 1) }), NS({ NSK(0, 2.6), NSK(1, 5.2) }), NumberRange.new(.45, .7)
+	C.puff = function(pos)
+		if not st.a or not S.On or not S.Smoke or not pos then return end
+		local nw = os.clock()
+		if nw - st.smT < .14 then return end
+		st.smT = nw
+		if not smF or not smF.Parent then
+			smF = IN("Folder")
+			smF.Name = "_CLSmoke"
+			smF.Parent = W2
+		end
+		pcall(function()
+			local pt = IN("Part")
+			pt.Name = "_CLP"
+			pt.Anchored, pt.CanCollide, pt.CanTouch, pt.CanQuery, pt.CastShadow, pt.Transparency = true, false, false, false, false, 1
+			pt.Size = Vector3.new(.2, .2, .2)
+			pt.Position = pos
+			pt.Parent = smF
+			local pe = IN("ParticleEmitter")
+			pe.Name = "_CLPE"
+			pe.Rate, pe.LightEmission, pe.LightInfluence = 0, 0, 0
+			pe.Color, pe.Transparency, pe.Size, pe.Lifetime = smCS, smTS, smSS, smLR
+			pe.Speed = NumberRange.new(1, 3)
+			pe.SpreadAngle = Vector2.new(180, 180)
+			pe.Parent = pt
+			pe:Emit(2)
+			task.delay(.85, function() if pt and pt.Parent then pcall(function() pt:Destroy() end) end end)
+		end)
+	end
+
 	C.proc = function(o, isN, late)
 		if not st.a or not S.On or not o or not o.Parent or o == pa.tr then return false end
+		if smF and (o == smF or o:IsDescendantOf(smF)) then return false end
 		local c0 = o.ClassName
 		if c0 == "Model" or c0 == "Folder" then
 			if isN and not ms[o] and H.kw(o.Name:lower(), KW.domS) and o:FindFirstChildOfClass("Humanoid") == nil then
@@ -650,6 +683,43 @@ local ok, err = pcall(function()
 		if c0 == "SpecialMesh" or c0 == "SurfaceAppearance" then
 			local p = o.Parent
 			if p and PM[p.ClassName] and not H.prot(p) then C.proc(p, isN, true) end
+			return false
+		end
+		if S.OnlySmoke then
+			if FM[c0] then H.killFX(o) return false end
+			if c0 == "Highlight" then
+				if isN and not late and not o.Adornee and o.Parent == W2.CurrentCamera then return true end
+				if not H.isHaki(o) then o.Enabled = false end
+				return false
+			end
+			if c0 == "Trail" then
+				if o ~= pa.tr then o.Enabled = false end
+				return false
+			end
+			if c0 == "Beam" then
+				o.Enabled = false
+				return false
+			end
+			if DM[c0] then
+				local p = o.Parent
+				if p and PM[p.ClassName] and not H.prot(p) then o.Transparency = 1 end
+				return false
+			end
+			if GM[c0] then
+				local p = o.Parent
+				if p and PM[p.ClassName] and not H.prot(p) then o.Enabled = false end
+				return false
+			end
+			if PM[c0] and not H.prot(o) then
+				local lw, vx = o.Name:lower(), inW or H.inVx(o)
+				local isD = H.akw(o, lw, KW.dom, 6) or lw == "mainsphere1" or lw == "mainsphere2" or lw == "mainsphere3" or lw == "mainsphere4" or lw:find("hex", 1, true)
+				if isD or vx or not o.CanCollide then
+					if isN and not isD and o.Transparency < .95 then C.puff(o.Position) end
+					C.wipeP(o, isN, isD)
+					if isD then C.lockD(o, true) end
+					return false
+				end
+			end
 			return false
 		end
 		if FM[c0] then
@@ -800,6 +870,7 @@ local ok, err = pcall(function()
 		for o in pairs(atn) do C.clrL(o) end
 		cn, ccn, cmn, atn, F = {}, {}, {}, {}, {}
 		C.killP()
+		if smF then pcall(function() smF:Destroy() end) smF = nil end
 		pcall(function() L.GlobalShadows, L.FogStart, L.FogEnd = oL.gs, oL.fs, oL.fe end)
 		if gui then pcall(function() gui:Destroy() end) end
 		gui = nil
@@ -1011,10 +1082,10 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v3.9 Mist)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(1, "Bat tong Fix Lag (v4.0 Smoke)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
 		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
-		tog(3, "Giu 1 vong xanh Control Z", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
-		tog(4, "Cat VFX & bao ve Guitar", S.Trim, function(v) S.Trim = v if v then C.fScan() end end)
+		tog(3, "An het hieu ung chieu", S.OnlySmoke, function(v) S.OnlySmoke = v if S.On then C.fScan() end end)
+		tog(4, "Khoi thay the hieu ung", S.Smoke, function(v) S.Smoke = v if not v and smF then pcall(function() smF:Destroy() end) smF = nil end end)
 		tog(5, "Duong di chuyen V Control", S.VPath, function(v) S.VPath = v if not v and pa.tr then pa.tr.Enabled = false end end)
 		tog(6, "Xoa rac _WorldOrigin (an toan)", S.DestroyVFX, function(v) S.DestroyVFX = v end)
 		tog(7, "Xoa suong & bong moi truong", S.Env, function(v) S.Env = v C.appE() end)
@@ -1172,7 +1243,7 @@ local ok, err = pcall(function()
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v3.9 Mist (Giu 1 vong xanh Z)")
+	note(S.Title, "OK! v4.0 Smoke (Chi de lai tia di chuyen)")
 end)
 if not ok then
 	pcall(function()
