@@ -1,0 +1,23 @@
+{
+  "DFIntTaskSchedulerTargetFps": 240,
+  "FIntRenderShadowIntensity": 0,
+  "FFlagDisablePostFx": true,
+  "FIntFRMMinGrassDistance": 0,
+  "FIntFRMMaxGrassDistance": 0,
+  "FIntRenderGrassDetailStrands": 0,
+  "FIntGrassMovementReducedMotionFactor": 1,
+  "FFlagGlobalWindRendering": false,
+  "FIntTerrainArraySliceSize": 4,
+  "DFIntDebugFRMQualityLevelOverride": 1,
+  "FFlagDebugSkyGray": true,
+  "DFFlagTextureQualityOverrideEnabled": true,
+  "DFIntTextureQualityOverride": 1,
+  "FIntDebugForceMSAASamples": 0,
+  "FFlagAdServiceEnabled": false,
+  "DFFlagDisableDPIScale": true,
+  "FIntRenderLocalLightUpdatesMax": 1,
+  "FIntRenderLocalLightUpdatesMin": 1,
+  "FIntRenderLocalLightFadeInMs": 0,
+  "FFlagDebugForceFutureIsBrightPhase1": true,
+  "FFlagDebugGraphicsPreferD3D11": true
+}
