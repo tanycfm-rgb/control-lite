@@ -66,7 +66,7 @@ local ok, err = pcall(function()
 	local S = {
 		Title = "fix lag control Nhật Tân",
 		LogoId = "", LogoFile = "nhattan.jpg", LogoUrl = "",
-		On = true, DragonX = true, KeepDome = true, DomeTr = .72, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60, Smoke = true, OnlySmoke = true
+		On = true, DragonX = true, KeepDome = true, DomeTr = .72, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60, Smoke = false, OnlySmoke = false
 	}
 	env.Setting = S
 
@@ -559,7 +559,8 @@ local ok, err = pcall(function()
 		end
 		st.cl = st.cl + 1
 		wt[p] = nil
-		p.Material, p.CastShadow = Enum.Material.SmoothPlastic, false
+		p.Material, p.CastShadow, p.Reflectance = Enum.Material.SmoothPlastic, false, 0
+		p.Color = C3(0, 75, 220)
 		p.Transparency = S.DomeTr
 		pcall(function() p.LocalTransparencyModifier = 0 end)
 		C.wipeD(p)
@@ -1093,7 +1094,7 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v4.1)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(1, "Bat tong Fix Lag (v4.2)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
 		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
 		tog(3, "An het hieu ung chieu", S.OnlySmoke, function(v) S.OnlySmoke = v if S.On then C.fScan() end end)
 		tog(4, "Khoi thay the hieu ung", S.Smoke, function(v) S.Smoke = v if not v and smF then pcall(function() smF:Destroy() end) smF = nil end end)
@@ -1254,7 +1255,7 @@ local ok, err = pcall(function()
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v4.1 (1 vong xanh dam + khoi)")
+	note(S.Title, "OK! v4.2 (Ro sung kiem trai + 1 vong Z)")
 end)
 if not ok then
 	pcall(function()
