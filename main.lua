@@ -101,7 +101,7 @@ local ok, err = pcall(function()
 			dom = dm0,
 			mSafe = sL("leaf leaves foliage tree bush grass vine flower plant cloud water ocean river lake waterfall portal teleport door window glasspane lamp lantern torch flag sail stair floor ground island mountain cliff lava magma"),
 			blk = sL("cube block chunk slice debris rubble shard crater slab prism pillar rock fragment shatter"),
-			gtr = sL("soul shaker diablo guitar eldia shadenest"),
+			gtr = sL("soul shaker diablo guitar eldia shadenest skinnedcylinder skinnedcylinders boltpart"),
 			dExp = sL("talon dragonhead annihilation uzoth dragonbreath emberannihilation"),
 			dHd = sL("dragonhead head skull jaw snout fang horn eye teeth tooth mouth face crest mane beard"),
 			dEx = sL("fireball flameball explos blast boom ring shock crater rock debris rubble shard chunk cube block sphere ball orb dome cone cylinder circle disc disk ground floor smoke dust spark wind swirl spiral tornado vortex aura trail beam body neck wing tail claw shell overlay slash wave pulse"),
@@ -518,11 +518,12 @@ local ok, err = pcall(function()
 		if hd[o] or H.nDH(o) or (S.DragonX and H.akw(o, lw, KW.dExp)) then return false end
 		if not d1 then d1 = H.dims(o, c0 == "MeshPart", spm) end
 		if H.akw(o, lw, KW.dom, 6) and (not o.CanCollide or vx or o.Transparency > 0) then return true end
-		-- Bao ve carrier phang (vd: vong song dat X dan El Diablo) khoi bi bien thanh o vuong den
+		-- Bao ve X dan (El Diablo): SkinnedCylinderCastByngThusin, BoltPart, MeshPart "4" (170x63x170) & carrier phang
+		if lw:find("skinnedcylinder", 1, true) or lw == "boltpart" or (lw == "4" and F.w ~= nil and o.Parent == F.w) then return false end
+		if gt and (H.inG() or H.cGtr(o, lw, o.Color) or d1 < md * .35) then return false end
 		if d1 < 2.2 and (gt or o.Transparency >= .92 or (o:FindFirstChildOfClass("Decal") ~= nil or o:FindFirstChildOfClass("Texture") ~= nil)) then
 			return false
 		end
-		if gt and md < 85 and (H.cGtr(o, lw, o.Color) or d1 < md * .35) then return false end
 		if o.CanCollide or d1 < 2.2 then return false end
 		return (md >= 24 and (H.gm(o.Material) or H.hasTex(o, c0, spm))) or (md >= 32 and o.Transparency >= .12) or (md >= 50)
 	end
@@ -991,7 +992,7 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v3.6)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(1, "Bat tong Fix Lag (v3.7)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
 		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
 		tog(3, "Giu vong mo Domain Z (0.94)", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
 		tog(4, "Cat VFX & bao ve Guitar", S.Trim, function(v) S.Trim = v if v then C.fScan() end end)
@@ -1150,7 +1151,7 @@ local ok, err = pcall(function()
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v3.6 (An Hex Bubble & MainSphere)")
+	note(S.Title, "OK! v3.7 (Fix Z Control & X dan)")
 end)
 if not ok then
 	pcall(function()
