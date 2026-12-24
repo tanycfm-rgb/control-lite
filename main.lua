@@ -524,7 +524,9 @@ local ok, err = pcall(function()
 		if d1 < 2.2 and (gt or o.Transparency >= .92 or (o:FindFirstChildOfClass("Decal") ~= nil or o:FindFirstChildOfClass("Texture") ~= nil)) then
 			return false
 		end
-		if o.CanCollide or d1 < 2.2 then return false end
+		if o.CanCollide then return false end
+		if vx and not gt and md >= 16 and (H.gm(o.Material) or o.Transparency >= .05) then return true end
+		if d1 < 2.2 then return false end
 		return (md >= 24 and (H.gm(o.Material) or H.hasTex(o, c0, spm))) or (md >= 32 and o.Transparency >= .12) or (md >= 50)
 	end
 	C.lockD = function(p)
@@ -647,7 +649,11 @@ local ok, err = pcall(function()
 		end
 		if FM[c0] then
 			local lw = o.Name:lower()
-			if lw:find("hex", 1, true) or H.akw(o, lw, KW.dom, 5) then H.killFX(o) else H.softFX(o) end
+			if lw:find("hex", 1, true) or lw:find("bubble", 1, true) or lw:find("shock", 1, true) or lw:find("expand", 1, true) or H.akw(o, lw, KW.dom, 5) then
+				H.killFX(o)
+			else
+				H.softFX(o)
+			end
 			return false
 		end
 		if c0 == "Highlight" then
@@ -656,14 +662,22 @@ local ok, err = pcall(function()
 			return false
 		end
 		if c0 == "Trail" then
-			if o ~= pa.tr then pcall(function() o.LightEmission = 0 o.LightInfluence = 0 end) end
+			if o ~= pa.tr then
+				local lw = o.Name:lower()
+				if H.akw(o, lw, KW.dom, 5) or lw:find("ring", 1, true) or lw:find("shock", 1, true) or lw:find("wave", 1, true) or lw:find("bubble", 1, true) or lw:find("hex", 1, true) or lw:find("expand", 1, true) or lw:find("open", 1, true) then
+					o.Enabled = false
+				else
+					pcall(function() o.LightEmission = 0 o.LightInfluence = 0 end)
+				end
+			end
 			return false
 		end
 		if c0 == "Beam" then
 			local lw = o.Name:lower()
 			if (S.DragonX and (H.akw(o, lw, KW.dExp) or (H.inD() and H.akw(o, lw, { "dragon" }))))
 				or H.akw(o, lw, KW.dom, 5)
-				or lw:find("hex", 1, true) or lw:find("lightning", 1, true) or lw:find("arc", 1, true) or lw:find("bolt", 1, true) then
+				or lw:find("hex", 1, true) or lw:find("lightning", 1, true) or lw:find("arc", 1, true) or lw:find("bolt", 1, true)
+				or lw:find("ring", 1, true) or lw:find("shock", 1, true) or lw:find("wave", 1, true) or lw:find("bubble", 1, true) or lw:find("expand", 1, true) or lw:find("open", 1, true) or lw:find("streak", 1, true) then
 				o.Enabled = false
 				return false
 			end
@@ -992,7 +1006,7 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v3.7)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(1, "Bat tong Fix Lag (v3.8)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
 		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
 		tog(3, "Giu vong mo Domain Z (0.94)", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
 		tog(4, "Cat VFX & bao ve Guitar", S.Trim, function(v) S.Trim = v if v then C.fScan() end end)
@@ -1117,14 +1131,16 @@ local ok, err = pcall(function()
 	task.spawn(function()
 		local Stats = G:GetService("Stats")
 		while st.a do
-			task.wait(.8)
+			task.wait(.2)
 			local nw = os.clock()
-			local fps = math.clamp(math.floor(1 / math.max(nw - lt, .016) + .5), 1, 240)
-			lt = nw
 			if st.a and gui and not gui.Parent then mountGui(gui) end
-			if st.a and main.Visible then
-				local okM, mb = pcall(function() return math.floor(Stats:GetTotalMemoryUsageMb()) end)
-				statL.Text = "RAM: " .. (okM and (mb .. " MB") or "--") .. " | FPS: " .. fps .. " | Dau X: " .. st.hd .. " | Xu ly: " .. st.cl
+			if st.a and (nw - lt) >= .8 then
+				local fps = math.clamp(math.floor(1 / math.max((nw - lt) / 4, .016) + .5), 1, 240)
+				lt = nw
+				if main.Visible then
+					local okM, mb = pcall(function() return math.floor(Stats:GetTotalMemoryUsageMb()) end)
+					statL.Text = "RAM: " .. (okM and (mb .. " MB") or "--") .. " | FPS: " .. fps .. " | Dau X: " .. st.hd .. " | Xu ly: " .. st.cl
+				end
 			end
 			if st.a and S.On then
 				local done = 0
@@ -1151,7 +1167,7 @@ local ok, err = pcall(function()
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v3.7 (Fix Z Control & X dan)")
+	note(S.Title, "OK! v3.8 (Xoa vet trang & mo vong Z)")
 end)
 if not ok then
 	pcall(function()
