@@ -79,7 +79,7 @@ local ok, err = pcall(function()
 	local F, pa = {}, { a0 = nil, a1 = nil, tr = nil, hrp = nil, last = nil, ut = 0 }
 	local FK = { Map = "m", Boats = "b", _WorldOrigin = "w", Enemies = "e", NPCs = "n", SeaBeasts = "s", ChestModels = "c", Characters = "cr" }
 
-	local SKIP, PM, FM, PFX, DM, GM, PHYS, BODY, KW, BAD
+	local SKIP, PM, FM, PFX, DM, GM, PHYS, BODY, KW, BAD, dHdBad
 	do
 		local function sO(s) local r = {} for w in s:gmatch("%S+") do r[w] = true end return r end
 		local function sL(s) local r = {} for w in s:gmatch("%S+") do r[#r + 1] = w end return r end
@@ -91,25 +91,26 @@ local ok, err = pcall(function()
 		PHYS = sO("Weld WeldConstraint Motor6D ManualWeld BodyGyro BodyVelocity BodyPosition BodyAngularVelocity LinearVelocity AngularVelocity AlignPosition AlignOrientation VectorForce LineForce Torque RigidConstraint Attachment")
 		BODY = sO("Head Torso HumanoidRootPart UpperTorso LowerTorso LeftUpperArm LeftLowerArm LeftHand RightUpperArm RightLowerArm RightHand LeftUpperLeg LeftLowerLeg LeftFoot RightUpperLeg RightLowerLeg RightFoot")
 		for _, k in ipairs({ "Left Arm", "Right Arm", "Left Leg", "Right Leg" }) do BODY[k] = true end
-		local ds = sL("domain hexgrid hexagon hexbubble mainsphere spheremodel kroom controlroom operatingroom controlzone controlfield controlsphere controldome controlz control_z controlarea roomwall domainwall domewall roomfx roomvfx roomdome roomsphere digitalworld totalcontrol")
+		local ds = sL("domain hexgrid hexagon hexbubble hex_bubble hex-bubble hexring mainsphere spheremodel kroom k-room controlroom operatingroom controlzone controlfield controlsphere controldome controlring controlbubble roombubble controlz control_z control-z controlarea roomwall domainwall domewall roomfx roomvfx roomdome roomsphere digitalworld totalcontrol")
 		ds[#ds + 1] = "hex bubble"
-		local dm0 = sL("room dome barrier boundary forcefield")
+		local dm0 = sL("room dome boundary")
 		for i = 1, #ds do dm0[#dm0 + 1] = ds[i] end
 		KW = {
-			vfx = sL("fx effect vfx slash debris skill cube block slice cut chunk rubble shard crater domain dome room dragon talon ember hex hexagon hexbubble mainsphere spheremodel grid barrier forcefield soul shaker diablo guitar"),
+			vfx = sL("fx effect vfx slash debris skill cube block slice cut chunk rubble shard crater domain dome room dragon talon ember hex hexagon hexbubble mainsphere spheremodel grid soulguitar shaker diablo guitar"),
 			domS = ds,
 			dom = dm0,
 			mSafe = sL("leaf leaves foliage tree bush grass vine flower plant cloud water ocean river lake waterfall portal teleport door window glasspane lamp lantern torch flag sail stair floor ground island mountain cliff lava magma"),
 			blk = sL("cube block chunk slice debris rubble shard crater slab prism pillar rock fragment shatter"),
-			gtr = sL("soul shaker diablo guitar eldia shadenest skinnedcylinder skinnedcylinders boltpart"),
+			gtr = sL("soulguitar shaker diablo guitar shadenest skinnedcylinder boltpart"),
 			dExp = sL("talon dragonhead annihilation uzoth dragonbreath emberannihilation"),
 			dHd = sL("dragonhead head skull jaw snout fang horn eye teeth tooth mouth face crest mane beard"),
-			dEx = sL("fireball flameball explos blast boom ring shock crater rock debris rubble shard chunk cube block sphere ball orb dome cone cylinder circle disc disk ground floor smoke dust spark wind swirl spiral tornado vortex aura trail beam body neck wing tail claw shell overlay slash wave pulse"),
+			dEx = sL("fireball flameball explos blast boom ring shock crater rock debris rubble shard chunk cube block sphere ball orb dome cone cylinder circle disc ground floor smoke dust spark wind swirl spiral tornado vortex aura trail beam body neck tail claw shell overlay slash wave pulse"),
 			ctrl = sL("control gamma dagger room domain")
 		}
-		BAD = sL("bring string spring earring blockhead shroom broom groom bedroom bathroom classroom storeroom throneroom bossroom treasureroom secretroom waitingroom livingroom diningroom changingroom lockerroom serverroom engineroom boilerroom raidroom trialroom safehouse observatory")
+		BAD = sL("bring string spring earring blockhead shroom broom groom bedroom bathroom classroom storeroom throneroom bossroom treasureroom secretroom waitingroom livingroom diningroom changingroom lockerroom serverroom engineroom boilerroom raidroom trialroom safehouse observatory restroom washroom showroom backroom darkroom sunroom warroom greenroom playroom workroom stockroom mailroom breakroom checkroom guestroom hotelroom roommate vroom rocket bedrock rockstar shortcut execute circuit cute acute sfx")
+		dHdBad = sL("surface interface deface remain permanent thorn shorn overhead arrowhead forehead figurehead header")
 	end
-	local oL = { fs = L.FogStart, fe = L.FogEnd, gs = L.GlobalShadows }
+	local oL = { fs = L.FogStart, fe = L.FogEnd, gs = L.GlobalShadows, ec = L.ExposureCompensation }
 	local SQ1, SQ0, RG0 = NS(1), NS(0), NumberRange.new(0)
 
 	local H, C = {}, {}
@@ -130,24 +131,27 @@ local ok, err = pcall(function()
 		local k2, l = pcall(function() return cm:IsDescendantOf(L) end)
 		return not (k2 and l)
 	end
-	H.kw = function(lw, sub)
+	H.kw = function(lw, sub, bd)
 		if lw == "" then return false end
 		local hit = false
 		for i = 1, #sub do
 			if lw:find(sub[i], 1, true) then hit = true break end
 		end
 		if not hit then return false end
-		for i = 1, #BAD do
-			if lw:find(BAD[i], 1, true) then return false end
+		if bd ~= false then
+			local dl = bd or BAD
+			for i = 1, #dl do
+				if lw:find(dl[i], 1, true) then return false end
+			end
 		end
 		return true
 	end
-	H.akw = function(o, lw, sub, md)
-		if H.kw(lw, sub) then return true end
+	H.akw = function(o, lw, sub, md, bd)
+		if H.kw(lw, sub, bd) then return true end
 		local c, d, lim = o.Parent, 0, md or 4
 		while not H.top(c) and d < lim do
 			if c == F.m or c == F.b or c == F.c then return false end
-			if H.kw(c.Name:lower(), sub) then return true end
+			if H.kw(c.Name:lower(), sub, bd) then return true end
 			c, d = c.Parent, d + 1
 		end
 		return false
@@ -191,7 +195,7 @@ local ok, err = pcall(function()
 	H.mDomFast = function(o, lw, isN)
 		local p = o.Parent
 		if not p or p == F.m then return false end
-		local hit = H.kw(lw, KW.domS) or (p ~= W2 and H.kw(p.Name:lower(), KW.domS))
+		local hit = H.kw(lw, KW.domS, false) or (p ~= W2 and H.kw(p.Name:lower(), KW.domS, false))
 		if not hit then
 			if not isN then return false end
 			if not H.kw(lw, KW.dom) and not H.kw(p.Name:lower(), KW.dom) then return false end
@@ -206,9 +210,9 @@ local ok, err = pcall(function()
 		if not H.mDomFast(p, lw, false) then return false end
 		local m = p:FindFirstAncestorOfClass("Model")
 		if m and m:FindFirstChildOfClass("Humanoid") then return false end
-		if H.akw(p, lw, KW.domS, 4) then return true end
+		if H.akw(p, lw, KW.domS, 6, false) then return true end
 		local md = H.md(p)
-		return md >= 32 and md <= 550 and (H.gm(p.Material) or p.Transparency >= .12 or H.hasTex(p, p.ClassName, nil))
+		return md >= 32 and md <= 750 and (H.gm(p.Material) or p.Transparency >= .12 or H.hasTex(p, p.ClassName, nil))
 	end
 	H.mDom = function(o, isN)
 		local c0 = o.ClassName
@@ -334,7 +338,7 @@ local ok, err = pcall(function()
 		return true
 	end
 	H.nDH = function(o)
-		return H.kw(o.Name:lower(), KW.dHd) or (o.Parent and not H.top(o.Parent) and o.Parent ~= F.w and H.kw(o.Parent.Name:lower(), KW.dHd)) or false
+		return H.kw(o.Name:lower(), KW.dHd, dHdBad) or (o.Parent and not H.top(o.Parent) and o.Parent ~= F.w and H.kw(o.Parent.Name:lower(), KW.dHd, dHdBad)) or false
 	end
 	H.killFX = function(o)
 		local c0 = o.ClassName
@@ -350,11 +354,14 @@ local ok, err = pcall(function()
 	H.softFX = function(o)
 		local c0 = o.ClassName
 		if c0 == "ParticleEmitter" then
-			if o.Rate > 12 then o.Rate = 12 end
-			pcall(function() o.LightEmission = 0 o.LightInfluence = 0 end)
+			-- Khong ep LightEmission = 0 vi texture additive nen den se bien thanh o vuong den (vd: Skull Guitar X)
+			if o.Rate > 10 then o.Rate = 10 end
 		elseif c0 == "Smoke" or c0 == "PointLight" or c0 == "SpotLight" or c0 == "SurfaceLight" then
 			o.Enabled = false
 		end
+	end
+	H.inLOrCam = function(o)
+		return o:IsDescendantOf(L) or (W2.CurrentCamera ~= nil and o:IsDescendantOf(W2.CurrentCamera))
 	end
 
 	C.clrL = function(o)
@@ -383,12 +390,12 @@ local ok, err = pcall(function()
 			}
 		elseif PFX[c0] then
 			if S.On and S.Env then o.Enabled = false end
-			if atn[o] or not st.a or not o:IsDescendantOf(L) then return end
+			if atn[o] or not st.a or not H.inLOrCam(o) then return end
 			atn[o] = {
 				o:GetPropertyChangedSignal("Enabled"):Connect(function()
 					if st.a and S.On and S.Env and o.Enabled then o.Enabled = false end
 				end),
-				o.AncestryChanged:Connect(function() if not o:IsDescendantOf(L) then C.clrL(o) end end)
+				o.AncestryChanged:Connect(function() if not H.inLOrCam(o) then C.clrL(o) end end)
 			}
 		end
 	end
@@ -414,7 +421,7 @@ local ok, err = pcall(function()
 		if t then
 			local n = t.Name:lower()
 			ct = n:find("control", 1, true) ~= nil
-			gt = n:find("guitar", 1, true) ~= nil or n:find("soul", 1, true) ~= nil or (n:find("skull", 1, true) ~= nil and not n:find("dragon", 1, true))
+			gt = n:find("guitar", 1, true) ~= nil or (n:find("skull", 1, true) ~= nil and not n:find("dragon", 1, true))
 			dr = n:find("talon", 1, true) ~= nil or (n:find("dragon", 1, true) ~= nil and (n:find("breath", 1, true) ~= nil or n:find("claw", 1, true) ~= nil))
 		end
 		if st.dr and not dr then st.dT = os.clock() end
@@ -422,7 +429,7 @@ local ok, err = pcall(function()
 		if rem and rem:IsA("Tool") then
 			local rn = rem.Name:lower()
 			if rn:find("talon", 1, true) or rn:find("dragon", 1, true) then st.dT = os.clock() end
-			if rn:find("guitar", 1, true) or rn:find("soul", 1, true) or rn:find("skull", 1, true) then st.gT = os.clock() end
+			if rn:find("guitar", 1, true) or (rn:find("skull", 1, true) and not rn:find("dragon", 1, true)) then st.gT = os.clock() end
 		end
 		st.ct, st.gt, st.dr = ct, gt, dr
 		if dr then st.dT = os.clock() end
@@ -472,8 +479,8 @@ local ok, err = pcall(function()
 			end
 		end
 	end
-	C.wipeP = function(p, isN, canDel)
-		if not p or not p.Parent or H.prot(p) then return end
+	C.wipeP = function(p, isN, canDel, isDom)
+		if not p or not p.Parent or (not isDom and H.prot(p)) then return end
 		st.cl = st.cl + 1
 		wt[p] = nil
 		if isN and canDel and H.canDel(p) then
@@ -497,7 +504,7 @@ local ok, err = pcall(function()
 		end
 	end
 	C.clsDrg = function(o, lw, c0, vx, gt, spm, late)
-		if not S.DragonX or gt or H.akw(o, lw, KW.dom, 6) or H.akw(o, lw, { "dragonheart", "dragonstorm" }) then return end
+		if not S.DragonX or gt or H.akw(o, lw, KW.domS, 6, false) or H.akw(o, lw, KW.dom, 6) or H.akw(o, lw, { "dragonheart", "dragonstorm" }) then return end
 		local dw, ex = H.inD(), H.akw(o, lw, KW.dExp)
 		local hd0 = ex or H.akw(o, lw, { "dragon" })
 		if not (ex or hd0 or (dw and vx)) then return end
@@ -506,7 +513,7 @@ local ok, err = pcall(function()
 		if not (ex or (hd0 and (dw or fr or i3)) or (dw and vx and (fr or nh))) then return end
 		local d1, _, d3 = H.dims(o, isM, spm or false)
 		if H.kw(lw, KW.dEx) then return "Ex" end
-		if nh then return (d3 > 160 or (not i3 and not H.kw(lw, KW.dHd) and d3 >= 10)) and "Ex" or "Hd" end
+		if nh then return (d3 > 160 or (not i3 and not H.kw(lw, KW.dHd, dHdBad) and d3 >= 10)) and "Ex" or "Hd" end
 		if not i3 then
 			if c0 == "Part" and not late then return "Wt" end
 			return "Ex"
@@ -517,13 +524,15 @@ local ok, err = pcall(function()
 	C.isDom = function(o, lw, vx, gt, md, c0, spm, d1)
 		if hd[o] or H.nDH(o) or (S.DragonX and H.akw(o, lw, KW.dExp)) then return false end
 		if lw:find("skinnedcylinder", 1, true) or lw == "boltpart" or (lw == "4" and F.w ~= nil and o.Parent == F.w) then return false end
-		if H.akw(o, lw, KW.dom, 6) and (not o.CanCollide or vx or o.Transparency > 0) then return true end
+		if (H.akw(o, lw, KW.domS, 6, false) or H.akw(o, lw, KW.dom, 6)) and (not o.CanCollide or vx or o.Transparency > 0) then return true end
 		if not d1 then d1 = H.dims(o, c0 == "MeshPart", spm) end
 		-- Chi bat vom sieu lon kieu Control Z (>= 180 stud, dang cau), khong bao gio xoa nham Kitsune/sung/kiem/trai
 		return (not o.CanCollide) and (not gt) and md >= 180 and d1 >= 100 and H.gm(o.Material)
 	end
 	C.lockD = function(p, forceHide)
 		if atn[p] or not st.a or not p.Parent then return end
+		local keep = (not forceHide and S.KeepDome)
+		local rCol = C3(0, 75, 220)
 		local function cl()
 			if not st.a or not S.On then return end
 			local tg = (not forceHide and S.KeepDome) and S.DomeTr or 1
@@ -531,14 +540,28 @@ local ok, err = pcall(function()
 		end
 		local function clL()
 			if not st.a or not S.On then return end
-			local tg = (not forceHide and S.KeepDome) and S.DomeTr or 1
-			pcall(function() if p.LocalTransparencyModifier < tg then p.LocalTransparencyModifier = tg end end)
+			local k = (not forceHide and S.KeepDome)
+			-- Khong chong LocalTransparencyModifier len Transparency tren MainSphere1
+			if k then
+				pcall(function() if p.LocalTransparencyModifier ~= 0 then p.LocalTransparencyModifier = 0 end end)
+			else
+				pcall(function() if p.LocalTransparencyModifier < 1 then p.LocalTransparencyModifier = 1 end end)
+			end
 		end
-		atn[p] = {
+		local ls = {
 			p:GetPropertyChangedSignal("Transparency"):Connect(cl),
 			p:GetPropertyChangedSignal("LocalTransparencyModifier"):Connect(clL),
-			p.AncestryChanged:Connect(function(_, par) if not par then C.clrL(p) end end)
+			p.AncestryChanged:Connect(function() if not p:IsDescendantOf(W2) then C.clrL(p) end end)
 		}
+		if keep then
+			ls[#ls + 1] = p:GetPropertyChangedSignal("Material"):Connect(function()
+				if st.a and S.On and S.KeepDome and p.Material ~= Enum.Material.SmoothPlastic then p.Material = Enum.Material.SmoothPlastic end
+			end)
+			ls[#ls + 1] = p:GetPropertyChangedSignal("Color"):Connect(function()
+				if st.a and S.On and S.KeepDome and p.Color ~= rCol then p.Color = rCol end
+			end)
+		end
+		atn[p] = ls
 	end
 	C.doDom = function(p, isN)
 		local lw = p.Name:lower()
@@ -546,7 +569,7 @@ local ok, err = pcall(function()
 		if dm[p] == nil then dm[p] = p.Transparency end
 		-- Chi giu lai 1 vong xanh (MainSphere1), an sach Hex Bubble / MainSphere2-4 / hieu ung mo vong
 		if not S.KeepDome or not isRing then
-			C.wipeP(p, isN, true)
+			C.wipeP(p, isN, true, true)
 			C.lockD(p, true)
 			return
 		end
@@ -564,13 +587,21 @@ local ok, err = pcall(function()
 			if S.On and S.Env then
 				L.GlobalShadows = false
 				L.FogStart, L.FogEnd = 1e5, 1e5
+				L.ExposureCompensation = 0
 			else
-				L.GlobalShadows, L.FogStart, L.FogEnd = oL.gs, oL.fs, oL.fe
+				L.GlobalShadows, L.FogStart, L.FogEnd, L.ExposureCompensation = oL.gs, oL.fs, oL.fe, oL.ec
 			end
 		end)
 		for _, o in ipairs(L:GetChildren()) do
 			local c0 = o.ClassName
 			if PFX[c0] or c0 == "Atmosphere" then C.lockL(o, c0) end
+		end
+		local cm = W2.CurrentCamera
+		if cm then
+			for _, o in ipairs(cm:GetChildren()) do
+				local c0 = o.ClassName
+				if PFX[c0] then C.lockL(o, c0) end
+			end
 		end
 		if typeof(setfpscap) == "function" then
 			local cap = S.On and (tonumber(S.FPSCap) or (S.FPS60 and 60 or 0)) or 0
@@ -645,7 +676,7 @@ local ok, err = pcall(function()
 		if smF and (o == smF or o:IsDescendantOf(smF)) then return false end
 		local c0 = o.ClassName
 		if c0 == "Model" or c0 == "Folder" then
-			if isN and not ms[o] and H.kw(o.Name:lower(), KW.domS) and o:FindFirstChildOfClass("Humanoid") == nil then
+			if isN and not ms[o] and H.kw(o.Name:lower(), KW.domS, false) and o:FindFirstChildOfClass("Humanoid") == nil then
 				ms[o] = true
 				task.defer(function()
 					if not st.a or not S.On or not o.Parent then return end
@@ -706,22 +737,14 @@ local ok, err = pcall(function()
 			end
 			if PM[c0] and not H.prot(o) then
 				local lw, vx = o.Name:lower(), inW or H.inVx(o)
-				if lw == "mainsphere1" and S.KeepDome then
-					st.cl = st.cl + 1
-					wt[o] = nil
-					o.Material, o.CastShadow, o.Reflectance = Enum.Material.SmoothPlastic, false, 0
-					o.Color = C3(0, 75, 220)
-					o.Transparency = S.DomeTr
-					pcall(function() o.LocalTransparencyModifier = 0 end)
-					C.wipeD(o)
-					C.lockD(o, false)
+				local isD = H.akw(o, lw, KW.domS, 6, false) or H.akw(o, lw, KW.dom, 6) or lw:find("hex", 1, true) ~= nil
+				if isD then
+					C.doDom(o, isN)
 					return false
 				end
-				local isD = H.akw(o, lw, KW.dom, 6) or lw == "mainsphere1" or lw == "mainsphere2" or lw == "mainsphere3" or lw == "mainsphere4" or lw:find("hex", 1, true)
-				if isD or vx or not o.CanCollide then
-					if isN and not isD and o.Transparency < .95 then C.puff(o.Position) end
-					C.wipeP(o, isN, isD)
-					if isD then C.lockD(o, true) end
+				if vx or not o.CanCollide then
+					if isN and o.Transparency < .95 then C.puff(o.Position) end
+					C.wipeP(o, isN, false)
 					return false
 				end
 			end
@@ -729,7 +752,7 @@ local ok, err = pcall(function()
 		end
 		if FM[c0] then
 			local lw = o.Name:lower()
-			if H.akw(o, lw, KW.dom, 5) or lw:find("hexbubble", 1, true) or lw:find("hex bubble", 1, true) then
+			if H.akw(o, lw, KW.domS, 6, false) or H.akw(o, lw, KW.dom, 6) or lw:find("hexbubble", 1, true) or lw:find("hex bubble", 1, true) then
 				H.killFX(o)
 			else
 				H.softFX(o)
@@ -738,16 +761,18 @@ local ok, err = pcall(function()
 		end
 		if c0 == "Highlight" then
 			if isN and not late and not o.Adornee and o.Parent == W2.CurrentCamera then return true end
-			if not H.isHaki(o) and (H.akw(o, o.Name:lower(), KW.dom, 4)) then o.Enabled = false end
+			-- Giu Highlight cua Instinct / Evil Eye Relic / nhan vat (U31)
+			if not H.isHaki(o) and (H.akw(o, o.Name:lower(), KW.domS, 6, false) or H.akw(o, o.Name:lower(), KW.dom, 6)) then o.Enabled = false end
 			return false
 		end
 		if c0 == "Trail" then
 			if o ~= pa.tr then
 				local lw = o.Name:lower()
-				if H.akw(o, lw, KW.dom, 5) then
+				if H.akw(o, lw, KW.domS, 6, false) or H.akw(o, lw, KW.dom, 6) then
 					o.Enabled = false
 				else
-					pcall(function() o.LightEmission = 0 o.LightInfluence = 0 end)
+					-- Khong ep LightEmission = 0 (tranh dai den tren chieu additive)
+					pcall(function() if o.Lifetime > .55 then o.Lifetime = .55 end end)
 				end
 			end
 			return false
@@ -755,7 +780,7 @@ local ok, err = pcall(function()
 		if c0 == "Beam" then
 			local lw = o.Name:lower()
 			if (S.DragonX and (H.akw(o, lw, KW.dExp) or (H.inD() and H.akw(o, lw, { "dragon" }))))
-				or H.akw(o, lw, KW.dom, 5) then
+				or H.akw(o, lw, KW.domS, 6, false) or H.akw(o, lw, KW.dom, 6) then
 				o.Enabled = false
 				return false
 			end
@@ -764,16 +789,17 @@ local ok, err = pcall(function()
 				local okD, ln = pcall(function() return (a.WorldPosition - b.WorldPosition).Magnitude end)
 				if okD and ln > 160 then o.Enabled = false return false end
 			end
-			o.LightEmission, o.LightInfluence, o.Segments = 0, 0, 2
-			pcall(function() if o.Brightness > 1.2 then o.Brightness = 1.2 end end)
-			if o.Width0 > 2.2 then o.Width0 = 2.2 end
-			if o.Width1 > 2.2 then o.Width1 = 2.2 end
+			-- Khong ep LightEmission = 0 (tranh tia den tren Skull Guitar X / chieu additive)
+			o.Segments = 2
+			pcall(function() if o.Brightness > .8 then o.Brightness = .8 end end)
+			if o.Width0 > 1.8 then o.Width0 = 1.8 end
+			if o.Width1 > 1.8 then o.Width1 = 1.8 end
 			return not late
 		end
 		if DM[c0] then
 			local p = o.Parent
 			if p and PM[p.ClassName] and not H.prot(p) and not H.nDH(p) then
-				if H.akw(o, o.Name:lower(), KW.dom, 4) then
+				if H.akw(o, o.Name:lower(), KW.domS, 6, false) or H.akw(o, o.Name:lower(), KW.dom, 6) then
 					o.Transparency = 1
 				end
 			end
@@ -781,7 +807,7 @@ local ok, err = pcall(function()
 		end
 		if GM[c0] then
 			local p = o.Parent
-			if p and PM[p.ClassName] and not H.prot(p) and H.akw(o, o.Name:lower(), KW.dom, 4) then o.Enabled = false end
+			if p and PM[p.ClassName] and not H.prot(p) and (H.akw(o, o.Name:lower(), KW.domS, 6, false) or H.akw(o, o.Name:lower(), KW.dom, 6)) then o.Enabled = false end
 			return false
 		end
 		if not PM[c0] or hd[o] or H.prot(o) then return false end
@@ -807,11 +833,11 @@ local ok, err = pcall(function()
 			end
 			local tg = gt and (md >= 12 and .45 or .25) or (md >= 12 and .40 or .15)
 			if o.Transparency < tg then o.Transparency = tg end
-			if vx then wt[o] = true end
+			if vx then wt[o] = os.clock() end
 			return false
 		end
 		if not o.CanCollide and (vx or H.gm(o.Material)) then
-			wt[o] = true
+			wt[o] = os.clock()
 			return not late
 		end
 		return false
@@ -868,7 +894,7 @@ local ok, err = pcall(function()
 		cn, ccn, cmn, atn, F = {}, {}, {}, {}, {}
 		C.killP()
 		if smF then pcall(function() smF:Destroy() end) smF = nil end
-		pcall(function() L.GlobalShadows, L.FogStart, L.FogEnd = oL.gs, oL.fs, oL.fe end)
+		pcall(function() L.GlobalShadows, L.FogStart, L.FogEnd, L.ExposureCompensation = oL.gs, oL.fs, oL.fe, oL.ec end)
 		if gui then pcall(function() gui:Destroy() end) end
 		gui = nil
 		if typeof(setfpscap) == "function" then pcall(setfpscap, 0) end
@@ -1079,16 +1105,17 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v4.3)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
-		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
-		tog(3, "An het hieu ung chieu", S.OnlySmoke, function(v) S.OnlySmoke = v if S.On then C.fScan() end end)
-		tog(4, "Khoi thay the hieu ung", S.Smoke, function(v) S.Smoke = v if not v and smF then pcall(function() smF:Destroy() end) smF = nil end end)
-		tog(5, "Duong di chuyen V Control", S.VPath, function(v) S.VPath = v if not v and pa.tr then pa.tr.Enabled = false end end)
-		tog(6, "Xoa rac _WorldOrigin (an toan)", S.DestroyVFX, function(v) S.DestroyVFX = v end)
-		tog(7, "Xoa suong & bong moi truong", S.Env, function(v) S.Env = v C.appE() end)
+		tog(1, "Bat tong Fix Lag (v4.4)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(2, "Giu 1 vong xanh Control Z", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
+		tog(3, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
+		tog(4, "An het hieu ung chieu", S.OnlySmoke, function(v) S.OnlySmoke = v if S.On then C.fScan() end end)
+		tog(5, "Khoi thay the hieu ung", S.Smoke, function(v) S.Smoke = v if not v and smF then pcall(function() smF:Destroy() end) smF = nil end end)
+		tog(6, "Duong di chuyen V Control", S.VPath, function(v) S.VPath = v if not v and pa.tr then pa.tr.Enabled = false end end)
+		tog(7, "Xoa rac _WorldOrigin (an toan)", S.DestroyVFX, function(v) S.DestroyVFX = v end)
+		tog(8, "Xoa suong & bong moi truong", S.Env, function(v) S.Env = v C.appE() end)
 		do
 			local fc = IN("Frame")
-			fc.LayoutOrder, fc.Size, fc.BackgroundColor3, fc.BorderSizePixel, fc.Parent = 8, U2(1, -4, 0, 32), T.Card, 0, sf
+			fc.LayoutOrder, fc.Size, fc.BackgroundColor3, fc.BorderSizePixel, fc.Parent = 9, U2(1, -4, 0, 32), T.Card, 0, sf
 			cr(fc, 6)
 			lbl(fc, U2(0, 10, 0, 0), U2(0, 86, 1, 0), "Muc FPS", T.Tx, Enum.Font.GothamMedium, 11).ZIndex = 2
 			local row = IN("Frame")
@@ -1114,7 +1141,7 @@ local ok, err = pcall(function()
 			end
 			paintF()
 		end
-		btn(9, "Don RAM & Quet nhe ngay", function() C.fScan() pcall(collectgarbage, "collect") note(S.Title, "Da quet & don bo nho!") end)
+		btn(10, "Don RAM & Quet nhe ngay", function() C.fScan() pcall(collectgarbage, "collect") note(S.Title, "Da quet & don bo nho!") end)
 	end
 
 	cn[#cn + 1] = W2.ChildAdded:Connect(function(x) if st.a then local k = FK[x.Name] if k then F[k] = x end end end)
@@ -1149,6 +1176,7 @@ local ok, err = pcall(function()
 	cn[#cn + 1] = L:GetPropertyChangedSignal("FogEnd"):Connect(function() if st.a and S.On and S.Env and L.FogEnd < 9e4 then L.FogEnd = 1e5 end end)
 	cn[#cn + 1] = L:GetPropertyChangedSignal("FogStart"):Connect(function() if st.a and S.On and S.Env and L.FogStart < 9e4 then L.FogStart = 1e5 end end)
 	cn[#cn + 1] = L:GetPropertyChangedSignal("GlobalShadows"):Connect(function() if st.a and S.On and S.Env and L.GlobalShadows then L.GlobalShadows = false end end)
+	cn[#cn + 1] = L:GetPropertyChangedSignal("ExposureCompensation"):Connect(function() if st.a and S.On and S.Env and L.ExposureCompensation ~= 0 then L.ExposureCompensation = 0 end end)
 	cn[#cn + 1] = W2.DescendantAdded:Connect(C.onAdd)
 	cn[#cn + 1] = L.DescendantAdded:Connect(function(o) if st.a then pcall(C.proc, o, true, true) end end)
 
@@ -1217,8 +1245,8 @@ local ok, err = pcall(function()
 			end
 			if st.a and S.On then
 				local done = 0
-				for p in pairs(wt) do
-					if not p.Parent or hd[p] or H.prot(p) then
+				for p, ts in pairs(wt) do
+					if not p.Parent or hd[p] or H.prot(p) or (type(ts) == "number" and nw - ts > 8) then
 						wt[p] = nil
 					else
 						local lw, c0 = p.Name:lower(), p.ClassName
@@ -1240,7 +1268,7 @@ local ok, err = pcall(function()
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v4.3 (Full chieu + 1 vong xanh Z)")
+	note(S.Title, "OK! v4.4 (U31 Safe + 1 vong xanh Z)")
 end)
 if not ok then
 	pcall(function()
