@@ -66,7 +66,7 @@ local ok, err = pcall(function()
 	local S = {
 		Title = "fix lag control Nhật Tân",
 		LogoId = "", LogoFile = "nhattan.jpg", LogoUrl = "",
-		On = true, DragonX = true, KeepDome = true, DomeTr = .84, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true
+		On = true, DragonX = true, KeepDome = true, DomeTr = .84, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60
 	}
 	env.Setting = S
 
@@ -541,7 +541,22 @@ local ok, err = pcall(function()
 			local c0 = o.ClassName
 			if PFX[c0] or c0 == "Atmosphere" then C.lockL(o, c0) end
 		end
-		if typeof(setfpscap) == "function" then pcall(setfpscap, (S.On and S.FPS60) and 60 or 0) end
+		if typeof(setfpscap) == "function" then
+			local cap = S.On and (tonumber(S.FPSCap) or (S.FPS60 and 60 or 0)) or 0
+			pcall(setfpscap, cap)
+		end
+	end
+	C.appFPS = function(cap, notify)
+		S.FPSCap = cap
+		S.FPS60 = (cap == 60)
+		if typeof(setfpscap) == "function" then
+			local okF = pcall(setfpscap, S.On and cap or 0)
+			if notify then
+				note(S.Title, okF and ("FPS: " .. (cap == 0 and "MAX (Mo khoa)" or (cap .. " FPS"))) or "Executor khong ho tro setfpscap")
+			end
+		elseif notify then
+			note(S.Title, "Executor nay khong ho tro khoa/mo FPS!")
+		end
 	end
 
 	C.qDef = function(o)
@@ -945,8 +960,36 @@ local ok, err = pcall(function()
 		tog(4, "Cat VFX & bao ve Guitar", S.Trim, function(v) S.Trim = v if v then C.fScan() end end)
 		tog(5, "Duong di chuyen V Control", S.VPath, function(v) S.VPath = v if not v and pa.tr then pa.tr.Enabled = false end end)
 		tog(6, "Xoa rac _WorldOrigin (an toan)", S.DestroyVFX, function(v) S.DestroyVFX = v end)
-		tog(7, "Xoa suong, bong & khoa 60 FPS", S.Env, function(v) S.Env = v S.FPS60 = v C.appE() end)
-		btn(8, "Don RAM & Quet nhe ngay", function() C.fScan() pcall(collectgarbage, "collect") note(S.Title, "Da quet & don bo nho!") end)
+		tog(7, "Xoa suong & bong moi truong", S.Env, function(v) S.Env = v C.appE() end)
+		do
+			local fc = IN("Frame")
+			fc.LayoutOrder, fc.Size, fc.BackgroundColor3, fc.BorderSizePixel, fc.Parent = 8, U2(1, -4, 0, 32), T.Card, 0, sf
+			cr(fc, 6)
+			lbl(fc, U2(0, 10, 0, 0), U2(0, 86, 1, 0), "Muc FPS", T.Tx, Enum.Font.GothamMedium, 11).ZIndex = 2
+			local row = IN("Frame")
+			row.AnchorPoint, row.Position, row.Size, row.BackgroundTransparency, row.ZIndex, row.Parent = V2(1, .5), U2(1, -6, .5, 0), UO(196, 22), 1, 2, fc
+			local rl = IN("UIListLayout")
+			rl.FillDirection, rl.HorizontalAlignment, rl.Padding, rl.SortOrder, rl.Parent = Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, UDim.new(0, 4), Enum.SortOrder.LayoutOrder, row
+			local opts, bts = { { "60", 60 }, { "90", 90 }, { "120", 120 }, { "MAX", 0 } }, {}
+			local function paintF()
+				for i = 1, #opts do
+					bts[i].BackgroundColor3 = (S.FPSCap == opts[i][2]) and T.Ac or T.Off
+				end
+			end
+			for i = 1, #opts do
+				local o = opts[i]
+				local b = IN("TextButton")
+				b.LayoutOrder, b.Size, b.BackgroundColor3, b.BorderSizePixel, b.Text, b.TextColor3, b.Font, b.TextSize, b.ZIndex, b.Parent = i, UO(46, 22), T.Off, 0, o[1], T.Tx, Enum.Font.GothamBold, 10, 3, row
+				cr(b, 5)
+				bts[i] = b
+				cn[#cn + 1] = b.Activated:Connect(function()
+					C.appFPS(o[2], true)
+					paintF()
+				end)
+			end
+			paintF()
+		end
+		btn(9, "Don RAM & Quet nhe ngay", function() C.fScan() pcall(collectgarbage, "collect") note(S.Title, "Da quet & don bo nho!") end)
 	end
 
 	cn[#cn + 1] = W2.ChildAdded:Connect(function(x) if st.a then local k = FK[x.Name] if k then F[k] = x end end end)
