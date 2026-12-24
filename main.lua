@@ -346,6 +346,15 @@ local ok, err = pcall(function()
 			o.Enabled = false
 		end
 	end
+	H.softFX = function(o)
+		local c0 = o.ClassName
+		if c0 == "ParticleEmitter" then
+			if o.Rate > 12 then o.Rate = 12 end
+			pcall(function() o.LightEmission = 0 o.LightInfluence = 0 end)
+		elseif c0 == "Smoke" or c0 == "PointLight" or c0 == "SpotLight" or c0 == "SurfaceLight" then
+			o.Enabled = false
+		end
+	end
 
 	C.clrL = function(o)
 		local t = atn[o]
@@ -615,31 +624,31 @@ local ok, err = pcall(function()
 			if p and PM[p.ClassName] and not H.prot(p) then C.proc(p, isN, true) end
 			return false
 		end
-		if FM[c0] then H.killFX(o) return false end
+		if FM[c0] then H.softFX(o) return false end
 		if c0 == "Highlight" then
 			if isN and not late and not o.Adornee and o.Parent == W2.CurrentCamera then return true end
 			if not H.isHaki(o) and (inW or H.inVx(o) or H.akw(o, o.Name:lower(), KW.dom, 4)) then o.Enabled = false end
 			return false
 		end
 		if c0 == "Trail" then
-			if o ~= pa.tr then o.Enabled = false end
+			if o ~= pa.tr then pcall(function() o.LightEmission = 0 o.LightInfluence = 0 end) end
 			return false
 		end
 		if c0 == "Beam" then
 			local lw = o.Name:lower()
-			if (S.DragonX and (H.akw(o, lw, KW.dExp) or (H.inD() and H.akw(o, lw, { "dragon" })))) or not H.gtr(o, lw, c0) then
+			if S.DragonX and (H.akw(o, lw, KW.dExp) or (H.inD() and H.akw(o, lw, { "dragon" }))) then
 				o.Enabled = false
 				return false
 			end
 			local a, b = o.Attachment0, o.Attachment1
 			if a and b and a.Parent and b.Parent then
 				local okD, ln = pcall(function() return (a.WorldPosition - b.WorldPosition).Magnitude end)
-				if okD and ln > 80 then o.Enabled = false return false end
+				if okD and ln > 120 then o.Enabled = false return false end
 			end
 			o.LightEmission, o.LightInfluence, o.Segments = 0, 0, 2
 			pcall(function() if o.Brightness > 1 then o.Brightness = 1 end end)
-			if o.Width0 > 1 then o.Width0 = 1 end
-			if o.Width1 > 1 then o.Width1 = 1 end
+			if o.Width0 > 1.6 then o.Width0 = 1.6 end
+			if o.Width1 > 1.6 then o.Width1 = 1.6 end
 			return not late
 		end
 		if DM[c0] then
@@ -648,15 +657,13 @@ local ok, err = pcall(function()
 				local lw, pl = o.Name:lower(), p.Name:lower()
 				if H.akw(o, lw, KW.dom, 4) or (H.md(p) >= 28 and not H.gtr(p, pl, p.ClassName) and not H.akw(p, pl, KW.dExp)) then
 					o.Transparency = 1
-				elseif S.Trim and (inW or H.inVx(o) or not p.CanCollide) and not H.akw(p, pl, KW.dExp) then
-					o.Transparency = 1
 				end
 			end
 			return false
 		end
 		if GM[c0] then
 			local p = o.Parent
-			if p and PM[p.ClassName] and not H.prot(p) and (inW or H.akw(o, o.Name:lower(), KW.dom, 4) or H.inVx(o)) then o.Enabled = false end
+			if p and PM[p.ClassName] and not H.prot(p) and H.akw(o, o.Name:lower(), KW.dom, 4) then o.Enabled = false end
 			return false
 		end
 		if not PM[c0] or hd[o] or H.prot(o) then return false end
@@ -673,15 +680,13 @@ local ok, err = pcall(function()
 		if S.Trim and ((gt and (vx or not o.CanCollide or H.gm(o.Material))) or (not o.CanCollide and (H.gm(o.Material) or vx or spm ~= false)) or (late and vx)) then
 			st.cl = st.cl + 1
 			o.Material, o.CastShadow, o.Reflectance = Enum.Material.SmoothPlastic, false, 0
-			if c0 == "MeshPart" and o.TextureID ~= "" then o.TextureID = "" end
 			if spm then
-				if spm.TextureId ~= "" then spm.TextureId = "" end
 				local vc = spm.VertexColor
 				if vc.X > 1 or vc.Y > 1 or vc.Z > 1 then
 					spm.VertexColor = Vector3.new(math.min(vc.X, 1), math.min(vc.Y, 1), math.min(vc.Z, 1))
 				end
 			end
-			local tg = gt and (md >= 12 and .76 or .45) or (md >= 12 and .72 or .35)
+			local tg = gt and (md >= 12 and .55 or .25) or (md >= 12 and .50 or .15)
 			if o.Transparency < .95 and o.Transparency < tg then o.Transparency = tg end
 			if vx then wt[o] = true end
 			return false
@@ -954,7 +959,7 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v3.2 Lite)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(1, "Bat tong Fix Lag (v3.3 PvP)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
 		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
 		tog(3, "Giu vong mo Domain Z (0.84)", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
 		tog(4, "Cat VFX & bao ve Guitar", S.Trim, function(v) S.Trim = v if v then C.fScan() end end)
@@ -1101,7 +1106,7 @@ local ok, err = pcall(function()
 							C.doDom(p, false)
 							wt[p] = nil
 						elseif S.Trim and gt and p.Transparency < .95 then
-							local tg = md >= 12 and .76 or .45
+							local tg = md >= 12 and .55 or .25
 							if p.Transparency < tg then p.Transparency = tg end
 						end
 					end
@@ -1113,7 +1118,7 @@ local ok, err = pcall(function()
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v3.2 Ultra-Lite")
+	note(S.Title, "OK! v3.3 PvP (Ro chieu dich)")
 end)
 if not ok then
 	pcall(function()
