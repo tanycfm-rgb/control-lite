@@ -66,7 +66,7 @@ local ok, err = pcall(function()
 	local S = {
 		Title = "fix lag control Nhật Tân",
 		LogoId = "", LogoFile = "nhattan.jpg", LogoUrl = "",
-		On = true, DragonX = true, KeepDome = true, DomeTr = .84, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60
+		On = true, DragonX = true, KeepDome = true, DomeTr = .90, Trim = true, Blocks = true, DestroyVFX = false, VPath = true, Env = true, FPS60 = true, FPSCap = 60
 	}
 	env.Setting = S
 
@@ -519,16 +519,34 @@ local ok, err = pcall(function()
 		if gt and md < 55 then
 			if H.cGtr(o, lw, o.Color) then return false end
 			if not d1 then d1 = H.dims(o, c0 == "MeshPart", spm) end
-			if d1 < md * .42 or (o.Material ~= Enum.Material.Glass and o.Material ~= Enum.Material.ForceField and not H.hasTex(o, c0, spm)) then
+			if d1 < md * .35 or (o.Material ~= Enum.Material.Glass and o.Material ~= Enum.Material.ForceField and not H.hasTex(o, c0, spm)) then
 				return false
 			end
 		end
 		if o.CanCollide and not vx then return false end
-		return (md >= 32 and (H.gm(o.Material) or o.Transparency >= .12 or (not o.CanCollide and H.hasTex(o, c0, spm)))) or (md >= 55 and not o.CanCollide)
+		return (md >= 24 and (H.gm(o.Material) or (not o.CanCollide and H.hasTex(o, c0, spm)))) or (md >= 32 and o.Transparency >= .12) or (md >= 50 and not o.CanCollide)
+	end
+	C.lockD = function(p)
+		if atn[p] or not st.a or not p.Parent then return end
+		local function cl()
+			if not st.a or not S.On then return end
+			local tg = S.KeepDome and S.DomeTr or 1
+			if p.Transparency < tg then p.Transparency = tg end
+		end
+		local function clL()
+			if not st.a or not S.On then return end
+			local tg = S.KeepDome and S.DomeTr or 1
+			pcall(function() if p.LocalTransparencyModifier < tg then p.LocalTransparencyModifier = tg end end)
+		end
+		atn[p] = {
+			p:GetPropertyChangedSignal("Transparency"):Connect(cl),
+			p:GetPropertyChangedSignal("LocalTransparencyModifier"):Connect(clL),
+			p.AncestryChanged:Connect(function(_, par) if not par then C.clrL(p) end end)
+		}
 	end
 	C.doDom = function(p, isN)
 		if dm[p] == nil and p.Transparency < .98 then dm[p] = p.Transparency end
-		if not S.KeepDome then C.wipeP(p, isN, true) return end
+		if not S.KeepDome then C.wipeP(p, isN, true) C.lockD(p) return end
 		st.cl = st.cl + 1
 		wt[p] = nil
 		p.Material, p.CastShadow = Enum.Material.SmoothPlastic, false
@@ -536,6 +554,7 @@ local ok, err = pcall(function()
 		p.Transparency = tr
 		pcall(function() if tr < .98 or p.LocalTransparencyModifier < S.DomeTr then p.LocalTransparencyModifier = math.min(tr, S.DomeTr) end end)
 		C.wipeD(p)
+		C.lockD(p)
 	end
 	C.appE = function()
 		pcall(function()
@@ -624,7 +643,11 @@ local ok, err = pcall(function()
 			if p and PM[p.ClassName] and not H.prot(p) then C.proc(p, isN, true) end
 			return false
 		end
-		if FM[c0] then H.softFX(o) return false end
+		if FM[c0] then
+			local lw = o.Name:lower()
+			if lw:find("hex", 1, true) or H.akw(o, lw, KW.dom, 5) then H.killFX(o) else H.softFX(o) end
+			return false
+		end
 		if c0 == "Highlight" then
 			if isN and not late and not o.Adornee and o.Parent == W2.CurrentCamera then return true end
 			if not H.isHaki(o) and (inW or H.inVx(o) or H.akw(o, o.Name:lower(), KW.dom, 4)) then o.Enabled = false end
@@ -636,19 +659,21 @@ local ok, err = pcall(function()
 		end
 		if c0 == "Beam" then
 			local lw = o.Name:lower()
-			if S.DragonX and (H.akw(o, lw, KW.dExp) or (H.inD() and H.akw(o, lw, { "dragon" }))) then
+			if (S.DragonX and (H.akw(o, lw, KW.dExp) or (H.inD() and H.akw(o, lw, { "dragon" }))))
+				or H.akw(o, lw, KW.dom, 5)
+				or lw:find("hex", 1, true) or lw:find("lightning", 1, true) or lw:find("arc", 1, true) or lw:find("bolt", 1, true) then
 				o.Enabled = false
 				return false
 			end
 			local a, b = o.Attachment0, o.Attachment1
 			if a and b and a.Parent and b.Parent then
 				local okD, ln = pcall(function() return (a.WorldPosition - b.WorldPosition).Magnitude end)
-				if okD and ln > 120 then o.Enabled = false return false end
+				if okD and ln > 75 then o.Enabled = false return false end
 			end
 			o.LightEmission, o.LightInfluence, o.Segments = 0, 0, 2
 			pcall(function() if o.Brightness > 1 then o.Brightness = 1 end end)
-			if o.Width0 > 1.6 then o.Width0 = 1.6 end
-			if o.Width1 > 1.6 then o.Width1 = 1.6 end
+			if o.Width0 > 1.2 then o.Width0 = 1.2 end
+			if o.Width1 > 1.2 then o.Width1 = 1.2 end
 			return not late
 		end
 		if DM[c0] then
@@ -959,9 +984,9 @@ local ok, err = pcall(function()
 			cn[#cn + 1] = b.Activated:Connect(cb)
 		end
 
-		tog(1, "Bat tong Fix Lag (v3.3 PvP)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
+		tog(1, "Bat tong Fix Lag (v3.4 v31)", S.On, function(v) S.On = v badge() C.appE() if v then C.fScan() end end)
 		tog(2, "Giu dau Vo Rong X", S.DragonX, function(v) S.DragonX = v if v then C.fScan() end end)
-		tog(3, "Giu vong mo Domain Z (0.84)", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
+		tog(3, "Giu vong mo Domain Z (0.90)", S.KeepDome, function(v) S.KeepDome = v if S.On then C.fScan() end end)
 		tog(4, "Cat VFX & bao ve Guitar", S.Trim, function(v) S.Trim = v if v then C.fScan() end end)
 		tog(5, "Duong di chuyen V Control", S.VPath, function(v) S.VPath = v if not v and pa.tr then pa.tr.Enabled = false end end)
 		tog(6, "Xoa rac _WorldOrigin (an toan)", S.DestroyVFX, function(v) S.DestroyVFX = v end)
@@ -1118,7 +1143,7 @@ local ok, err = pcall(function()
 	end)
 	C.appE()
 	C.fScan()
-	note(S.Title, "OK! v3.3 PvP (Ro chieu dich)")
+	note(S.Title, "OK! v3.4 (Fix Control Z v31)")
 end)
 if not ok then
 	pcall(function()
